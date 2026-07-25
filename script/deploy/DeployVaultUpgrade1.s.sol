@@ -23,12 +23,6 @@ struct ContractInfo {
     address addr;
 }
 
-struct ContractAddressesJson {
-    address Factory;
-    address ModelHelper;
-    address Resolver;
-}
-
 contract DeployVaultUpgrade1 is Script {
     using stdJson for string;
 
@@ -60,24 +54,21 @@ contract DeployVaultUpgrade1 is Script {
 
         // Read the JSON file
         string memory json = vm.readFile(path);
-        string memory networkId = isChainFork ? "1337" : isMainnet ? "143" : "10143"; 
+        string memory networkId = vm.toString(block.chainid);
 
-        // Parse the data for network ID 
-        bytes memory data = vm.parseJson(json, string.concat(string("."), networkId));
-
-        // Decode the data into the ContractAddresses struct
-        ContractAddressesJson memory addresses = abi.decode(data, (ContractAddressesJson));
+        address factoryAddress = json.readAddress(string.concat(".", networkId, ".Factory"));
+        address resolverAddress = json.readAddress(string.concat(".", networkId, ".Resolver"));
         
         // Log parsed addresses for verification
-        console2.log("Factory Address:", addresses.Factory);
+        console2.log("Factory Address:", factoryAddress);
 
-        resolver = Resolver(addresses.Resolver);
+        resolver = Resolver(resolverAddress);
 
-        VaultUpgrade vaultUpgrade = new VaultUpgrade(deployer, address(addresses.Factory));
-        VaultInit vaultStep1 = new VaultInit(deployer, address(addresses.Factory));
+        VaultUpgrade vaultUpgrade = new VaultUpgrade(deployer, factoryAddress);
+        VaultInit vaultStep1 = new VaultInit(deployer, factoryAddress);
     
-        VaultUpgradeStep1 vaultUpgradeStep1 = new VaultUpgradeStep1(deployer, address(addresses.Factory));
-        VaultUpgradeStep2 vaultUpgradeStep2 = new VaultUpgradeStep2(deployer, address(addresses.Factory));
+        VaultUpgradeStep1 vaultUpgradeStep1 = new VaultUpgradeStep1(deployer, factoryAddress);
+        VaultUpgradeStep2 vaultUpgradeStep2 = new VaultUpgradeStep2(deployer, factoryAddress);
     
         expectedAddressesInResolver.push(
             ContractInfo("VaultUpgrade", address(vaultUpgrade))

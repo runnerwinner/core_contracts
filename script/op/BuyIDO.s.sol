@@ -79,7 +79,7 @@ contract BuyIDO is Script {
         IWETH(WMON).transfer(address(idoManager), (totalTrades * tradeSize));
 
         uint256 tokenBalanceBefore = amphor.balanceOf(address(deployer));
-        uint256 spotPrice = Conversions.sqrtPriceX96ToPrice(sqrtRatioX96, 18);
+        uint256 spotPrice = Conversions.sqrtPriceX96ToPrice(sqrtRatioX96, 18, address(vault));
         uint256 purchasePrice = spotPrice + (spotPrice * 1 / 100);
 
         console.log("Token balance before buying is %s", tokenBalanceBefore);
@@ -89,7 +89,7 @@ contract BuyIDO is Script {
         for (uint i = 0; i < totalTrades; i++) {
             // sample price at each iteration
             (sqrtRatioX96,,,,,,) = IUniswapV3Pool(vault.pool()).slot0();
-            spotPrice = Conversions.sqrtPriceX96ToPrice(sqrtRatioX96, 18);
+            spotPrice = Conversions.sqrtPriceX96ToPrice(sqrtRatioX96, 18, address(vault));
             purchasePrice = spotPrice + (spotPrice * 1 / 100);
 
             try idoManager.buyTokens(

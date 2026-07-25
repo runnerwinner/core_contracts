@@ -4,7 +4,7 @@ pragma solidity ^0.8.20;
 import { ExtVault } from "../ExtVault.sol";
 import { IDiamondCut } from "../../interfaces/IDiamondCut.sol";
 import { IFacet } from "../../interfaces/IFacet.sol";
-import "../../errors/Errors.sol";
+import "../../types/Errors.sol";
 
 interface IDiamondInterface {
     function initialize() external;

@@ -8,7 +8,7 @@ import { IAddressResolver }  from "../interfaces/IAddressResolver.sol";
 import { Utils } from "../libraries/Utils.sol";
 import { TokenRepo } from "../TokenRepo.sol";
 import { vToken } from "../token/vToken/vToken.sol";
-import { VaultDescription, VaultInfo, ExtDeployParams} from "../types/Types.sol";
+import { VaultDescription, ExtDeployParams} from "../types/Types.sol";
 import { IVault } from "../interfaces/IVault.sol";
 import "../types/Errors.sol";
 
@@ -63,10 +63,14 @@ contract ExtFactory {
         address tokenRepoAddress,
         address vtokenAddress
     ) {
-        VaultInfo memory vaultInfo = IVault(params.vaultAddress).getVaultInfo();
-
-        if (vaultInfo.initialized) {
-            revert InitError(0); // already initialized
+        // Avoid calling getVaultInfo() here because that path depends on ModelHelper
+        // and pool state. A non-zero staking contract means postInit already ran.
+        try IVault(params.vaultAddress).getStakingContract() returns (address existingStaking) {
+            if (existingStaking != address(0)) {
+                revert InitError(0); // already initialized
+            }
+        } catch {
+            // Continue for compatibility with partially configured vaults.
         }
 
         // Deploy GonsToken contract

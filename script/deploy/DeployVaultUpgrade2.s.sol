@@ -23,12 +23,6 @@ struct ContractInfo {
     address addr;
 }
 
-struct ContractAddressesJson {
-    address Factory;
-    address ModelHelper;
-    address Resolver;
-}
-
 contract DeployVaultUpgrade2 is Script {
     using stdJson for string;
 
@@ -60,22 +54,19 @@ contract DeployVaultUpgrade2 is Script {
 
         // Read the JSON file
         string memory json = vm.readFile(path);
-        string memory networkId = isChainFork ? "1337" : isMainnet ? "143" : "10143"; 
+        string memory networkId = vm.toString(block.chainid);
 
-        // Parse the data for network ID 
-        bytes memory data = vm.parseJson(json, string.concat(string("."), networkId));
-
-        // Decode the data into the ContractAddresses struct
-        ContractAddressesJson memory addresses = abi.decode(data, (ContractAddressesJson));
+        address factoryAddress = json.readAddress(string.concat(".", networkId, ".Factory"));
+        address resolverAddress = json.readAddress(string.concat(".", networkId, ".Resolver"));
         
         // Log parsed addresses for verification
-        console2.log("Factory Address:", addresses.Factory);
+        console2.log("Factory Address:", factoryAddress);
 
-        resolver = Resolver(addresses.Resolver);
+        resolver = Resolver(resolverAddress);
 
-        VaultUpgradeStep3 vaultUpgradeStep3 = new VaultUpgradeStep3(deployer, address(addresses.Factory));
-        VaultUpgradeStep4 vaultUpgradeStep4 = new VaultUpgradeStep4(deployer, address(addresses.Factory));
-        VaultUpgradeStep5 vaultUpgradeStep5 = new VaultUpgradeStep5(deployer, address(addresses.Factory));
+        VaultUpgradeStep3 vaultUpgradeStep3 = new VaultUpgradeStep3(deployer, factoryAddress);
+        VaultUpgradeStep4 vaultUpgradeStep4 = new VaultUpgradeStep4(deployer, factoryAddress);
+        VaultUpgradeStep5 vaultUpgradeStep5 = new VaultUpgradeStep5(deployer, factoryAddress);
 
         expectedAddressesInResolver.push(
             ContractInfo("VaultUpgradeStep3", address(vaultUpgradeStep3))

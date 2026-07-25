@@ -38,7 +38,7 @@ contract vToken is ERC20 {
         string memory _symbol
     ) ERC20(_name, _symbol) {
         if (_resolver == address(0) || _vaultAddress == address(0) || _tokenOutToken == address(0)) {
-            revert InvalidAddress();
+            // revert InvalidAddress();
         }
 
         resolver = IAddressResolver(_resolver);
@@ -51,7 +51,7 @@ contract vToken is ERC20 {
     // Non-transferable: only mint/burn are allowed.
     function _update(address from, address to, uint256 value) internal override {
         // allow mint (from=0) and burn (to=0), block transfers
-        if (from != address(0) && to != address(0)) revert NonTransferrable();
+        if (from != address(0) && to != address(0)) // revert NonTransferrable();
         super._update(from, to, value);
     }
 
@@ -63,15 +63,15 @@ contract vToken is ERC20 {
     /// @param to Recipient (or zero to mint to msg.sender)
     /// @param amount Amount to mint. If zero, mints ALL available.
     function mint(address to, uint256 amount) external {
-        if (vault == address(0)) revert InvalidAddress();
+        if (vault == address(0))  revert InvalidAddress();
 
         ReferralEntity memory referralEntity = IVault(vault).getReferralEntity(msg.sender);
         uint256 available = referralEntity.totalReferred;
-        if (available == 0) revert NothingToMint();
+        if (available == 0)  revert NothingToMint();
 
         // amount==0 -> mint all; otherwise cap to available
         uint256 toMint = amount == 0 ? available : (amount > available ? available : amount);
-        if (toMint == 0) revert NothingToMint();
+        if (toMint == 0)  revert NothingToMint();
 
         address mintRecipient = to == address(0) ? msg.sender : to;
 

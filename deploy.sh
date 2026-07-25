@@ -1,5 +1,5 @@
 #!/bin/bash
-set -e
+set -euo pipefail
 
 # Parse command-line arguments
 NETWORKS=""
@@ -35,11 +35,43 @@ if [ -f .env ]; then
   export $(cat .env | sed 's/#.*//g' | xargs)
 fi
 
+FORGE_EXTRA_ARGS=()
+
+is_local_rpc() {
+  [[ "$1" == http://127.0.0.1:* ]] || [[ "$1" == http://localhost:* ]] || [[ "$1" == http://0.0.0.0:* ]]
+}
+
+run_forge_script() {
+  local script_path="$1"
+  forge script "$script_path" -vvvv --rpc-url="$RPC_URL" --private-key="$PRIVATE_KEY" --gas-price 50000000000 --broadcast --slow --optimize "${FORGE_EXTRA_ARGS[@]}"
+}
+
 OUT="$(dirname "$0")/deploy_helper/out"
+OUT_DUMMY="$OUT/out_dummy.json"
+OUT_BASE="$OUT/base_deployment.json"
 
 if [ ! -d "$OUT" ]; then
   mkdir -p "$OUT"
 fi
+
+sync_out_dummy() {
+  if [ -f "$OUT/deployment.json" ]; then
+    cp "$OUT/deployment.json" "$OUT_DUMMY"
+
+    if [ -f "$OUT_BASE" ]; then
+      BASE_RESOLVER=$(sed -n 's/.*"Resolver"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$OUT_BASE" | head -n 1)
+      BASE_FACTORY=$(sed -n 's/.*"Factory"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$OUT_BASE" | head -n 1)
+
+      if [ -n "$BASE_RESOLVER" ]; then
+        sed -i "s/\"Resolver\"[[:space:]]*:[[:space:]]*\"[^\"]*\"/\"Resolver\": \"$BASE_RESOLVER\"/" "$OUT_DUMMY"
+      fi
+
+      if [ -n "$BASE_FACTORY" ]; then
+        sed -i "s/\"Factory\"[[:space:]]*:[[:space:]]*\"[^\"]*\"/\"Factory\": \"$BASE_FACTORY\"/" "$OUT_DUMMY"
+      fi
+    fi
+  fi
+}
 
 # Define the output files
 DEPLOY_LOG=$(mktemp)
@@ -82,74 +114,85 @@ if [ "$PRIMARY_NETWORK" != "default" ]; then
   export RPC_URL="$NETWORK_RPC_URL"
 fi
 
+if is_local_rpc "$RPC_URL"; then
+  FORGE_EXTRA_ARGS+=(--disable-code-size-limit --non-interactive)
+fi
+
 # Step 1: Capture output of the deployment commands
-forge script script/deploy/DeployFactory.s.sol -vvvv --rpc-url="$RPC_URL" --private-key="$PRIVATE_KEY" --gas-price 50000000000 --broadcast --slow --optimize | tee "$DEPLOY_LOG"
+run_forge_script script/deploy/DeployFactory.s.sol | tee "$DEPLOY_LOG"
 awk '
   /== Logs ==/ { in_logs = 1; next } # Start capturing after "== Logs =="
-  in_logs && /address:/ { print; next } # Capture lines with "address:"
+  in_logs && /[Aa]ddress:/ { print; next } # Capture lines with "address:" or "Address:"
   in_logs && /^$/ { in_logs = 0 } # Stop capturing after a blank line
 ' "$DEPLOY_LOG" > "$RAW_TMP"
 
 # # Step 5: Extract the addresses and update the deployment file
-sh "$(dirname "$0")/deploy_helper/extractFromRaw.sh"
+bash "$(dirname "$0")/deploy_helper/extractFromRaw.sh"
+cp "$OUT/deployment.json" "$OUT_BASE"
+sync_out_dummy
 
-forge script script/deploy/DeployVaultUpgrade1.s.sol -vvvv --rpc-url="$RPC_URL" --private-key="$PRIVATE_KEY" --gas-price 50000000000 --broadcast --slow --optimize | tee "$DEPLOY_LOG"
+run_forge_script script/deploy/DeployVaultUpgrade1.s.sol | tee "$DEPLOY_LOG"
 
 awk '
   /== Logs ==/ { in_logs = 1; next } # Start capturing after "== Logs =="
-  in_logs && /address:/ { print; next } # Capture lines with "address:"
+  in_logs && /[Aa]ddress:/ { print; next } # Capture lines with "address:" or "Address:"
   in_logs && /^$/ { in_logs = 0 } # Stop capturing after a blank line
 ' "$DEPLOY_LOG" > "$RAW_TMP"
 
 # # Step 5: Extract the addresses and update the deployment file
-sh "$(dirname "$0")/deploy_helper/extractFromRaw.sh"
+bash "$(dirname "$0")/deploy_helper/extractFromRaw.sh"
+sync_out_dummy
 
-forge script script/deploy/DeployVaultUpgrade2.s.sol -vvvv --rpc-url="$RPC_URL" --private-key="$PRIVATE_KEY" --gas-price 50000000000 --broadcast --slow --optimize | tee "$DEPLOY_LOG"
+run_forge_script script/deploy/DeployVaultUpgrade2.s.sol | tee "$DEPLOY_LOG"
 
 awk '
   /== Logs ==/ { in_logs = 1; next } # Start capturing after "== Logs =="
-  in_logs && /address:/ { print; next } # Capture lines with "address:"
+  in_logs && /[Aa]ddress:/ { print; next } # Capture lines with "address:" or "Address:"
   in_logs && /^$/ { in_logs = 0 } # Stop capturing after a blank line
 ' "$DEPLOY_LOG" > "$RAW_TMP"
 
 # # Step 5: Extract the addresses and update the deployment file
-sh "$(dirname "$0")/deploy_helper/extractFromRaw.sh"
+bash "$(dirname "$0")/deploy_helper/extractFromRaw.sh"
+sync_out_dummy
 
-forge script script/deploy/DeploySatellite.s.sol -vvvv  --rpc-url="$RPC_URL" --private-key="$PRIVATE_KEY" --gas-price 50000000000 --broadcast --slow --optimize | tee -a "$DEPLOY_LOG"
+run_forge_script script/deploy/DeploySatellite.s.sol | tee -a "$DEPLOY_LOG"
 
 awk '
   /== Logs ==/ { in_logs = 1; next } # Start capturing after "== Logs =="
-  in_logs && /address:/ { print; next } # Capture lines with "address:"
+  in_logs && /[Aa]ddress:/ { print; next } # Capture lines with "address:" or "Address:"
   in_logs && /^$/ { in_logs = 0 } # Stop capturing after a blank line
 ' "$DEPLOY_LOG" > "$RAW_TMP"
 
 # # Step 5: Extract the addresses and update the deployment file
-sh "$(dirname "$0")/deploy_helper/extractFromRaw.sh"
+bash "$(dirname "$0")/deploy_helper/extractFromRaw.sh"
+sync_out_dummy
 
-forge script script/deploy/ConfigureFactory.s.sol -vvvv --rpc-url="$RPC_URL" --private-key="$PRIVATE_KEY" --gas-price 50000000000 --broadcast --slow --optimize | tee "$DEPLOY_LOG"
+run_forge_script script/deploy/ConfigureFactory.s.sol | tee "$DEPLOY_LOG"
 
 awk '
   /== Logs ==/ { in_logs = 1; next } # Start capturing after "== Logs =="
-  in_logs && /address:/ { print; next } # Capture lines with "address:"
+  in_logs && /[Aa]ddress:/ { print; next } # Capture lines with "address:" or "Address:"
   in_logs && /^$/ { in_logs = 0 } # Stop capturing after a blank line
 ' "$DEPLOY_LOG" > "$RAW_TMP"
 
 # # Step 5: Extract the addresses and update the deployment file
-sh "$(dirname "$0")/deploy_helper/extractFromRaw.sh"
+bash "$(dirname "$0")/deploy_helper/extractFromRaw.sh"
+sync_out_dummy
 
 # Step 6: Deploy the Vault contract (optional)
 if [ "$DEPLOY_VAULT" = true ]; then
-  forge script script/deploy/DeployVault.s.sol -vvvv --rpc-url="$RPC_URL" --private-key="$PRIVATE_KEY" --gas-price 50000000000 --broadcast --slow --optimize | tee -a "$DEPLOY_LOG"
+  run_forge_script script/deploy/DeployVault.s.sol | tee -a "$DEPLOY_LOG"
 
   # Step 2: Extract relevant logs into a temporary file
   awk '
     /== Logs ==/ { in_logs = 1; next } # Start capturing after "== Logs =="
-    in_logs && /address:/ { print; next } # Capture lines with "address:"
+    in_logs && /[Aa]ddress:/ { print; next } # Capture lines with "address:" or "Address:"
     in_logs && /^$/ { in_logs = 0 } # Stop capturing after a blank line
   ' "$DEPLOY_LOG" > "$RAW_TMP"
 
   # # Step 5: Extract the addresses and update the deployment file
-  sh "$(dirname "$0")/deploy_helper/extractFromRaw.sh"
+  bash "$(dirname "$0")/deploy_helper/extractFromRaw.sh"
+  sync_out_dummy
 fi
 
 echo "Completed deployment for network: $PRIMARY_NETWORK"

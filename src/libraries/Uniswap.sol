@@ -180,7 +180,7 @@ library Uniswap {
     function computeAmount0ForAmount1(
         LiquidityPosition memory position,
         uint256 amount1
-    ) public view returns (uint256 amount0) {
+    ) public pure returns (uint256 amount0) {
         
         // Get Liquidity for amount1 
         uint128 liquidity = LiquidityAmounts

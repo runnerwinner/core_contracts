@@ -203,8 +203,8 @@ import "../types/Errors.sol";
             token1: pool.token1()
         });
 
-        MIN_CONTRIBUTION = Utils.applyBps(hardCap, _protocolParams.minContributionRatioBps);
-        MAX_CONTRIBUTION = Utils.applyBps(hardCap, _protocolParams.maxContributionRatioBps);
+        MIN_CONTRIBUTION = Utils.applyBps(hardCap, uint16(_protocolParams.minContributionRatioBps));
+        MAX_CONTRIBUTION = Utils.applyBps(hardCap, uint16(_protocolParams.maxContributionRatioBps));
 
         // Set default values for flags
         emergencyWithdrawalFlag = true;

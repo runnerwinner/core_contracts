@@ -14,12 +14,6 @@ struct ContractInfo {
     address addr;
 }
 
-struct ContractAddressesJson {
-    address Factory;
-    address ModelHelper;
-    address Resolver;
-}
-
 contract ConfigureFactory is Script {
     using stdJson for string;
     // Get environment variables.
@@ -42,20 +36,17 @@ contract ConfigureFactory is Script {
 
         // Read the JSON file
         string memory json = vm.readFile(path);
-        string memory networkId = isChainFork ? "1337" : isMainnet ? "143" : "10143"; 
+        string memory networkId = vm.toString(block.chainid);
 
-        // Parse the data for network ID 
-        bytes memory data = vm.parseJson(json, string.concat(string("."), networkId));
-
-        // Decode the data into the ContractAddresses struct
-        ContractAddressesJson memory addresses = abi.decode(data, (ContractAddressesJson));
+        address factoryAddress = json.readAddress(string.concat(".", networkId, ".Factory"));
+        address resolverAddress = json.readAddress(string.concat(".", networkId, ".Resolver"));
         
         // Log parsed addresses for verification
-        console2.log("Factory Address:", addresses.Factory);
+        console2.log("Factory Address:", factoryAddress);
         
-        etchVault = new EtchVault(addresses.Factory, addresses.Resolver);
+        etchVault = new EtchVault(factoryAddress, resolverAddress);
 
-        resolver = Resolver(addresses.Resolver);
+        resolver = Resolver(resolverAddress);
         
         expectedAddressesInResolver.push(
             ContractInfo("EtchVault", address(etchVault))

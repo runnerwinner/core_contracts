@@ -3,6 +3,8 @@ pragma solidity ^0.8.0;
 
 import "forge-std/Script.sol";
 import {stdJson} from "forge-std/StdJson.sol";
+import {WETH} from "solmate/tokens/WETH.sol";
+import { Resolver } from "../../src/Resolver.sol";
 
 import { NomaFactory } from  "../../src/factory/NomaFactory.sol";
 import { 
@@ -16,11 +18,6 @@ import {
 import { IDOHelper } from "../../test/IDO_Helper/IDOHelper.sol";
 import { BaseVault } from  "../../src/vault/BaseVault.sol";
 import { Migration } from "../../src/bootstrap/Migration.sol";
-
-struct ContractAddressesJson {
-    address Factory;
-    address ModelHelper;
-}
 
 interface IPresaleContract {
     function setMigrationContract(address _migrationContract) external ;
@@ -56,21 +53,36 @@ contract DeployVault is Script {
 
         // Read the JSON file
         string memory json = vm.readFile(path);
-        string memory networkId = isChainFork ? "1337" : isMainnet ? "143" : "10143"; 
+        string memory networkId = vm.toString(block.chainid);
 
-        // Parse the data for network ID 
-        bytes memory data = vm.parseJson(json, string.concat(string("."), networkId));
-
-        // Decode the data into the ContractAddresses struct
-        ContractAddressesJson memory addresses = abi.decode(data, (ContractAddressesJson));
+        address factoryAddress = json.readAddress(string.concat(".", networkId, ".Factory"));
+        address modelHelperAddress = json.readAddress(string.concat(".", networkId, ".ModelHelper"));
+        address resolverAddress = json.readAddress(string.concat(".", networkId, ".Resolver"));
         
         // Log parsed addresses for verification
-        console2.log("Model Helper Address:", addresses.ModelHelper);
-        console2.log("Factory Address:", addresses.Factory);
+        console2.log("Model Helper Address:", modelHelperAddress);
+        console2.log("Factory Address:", factoryAddress);
 
         // Extract addresses from JSON
-        modelHelper = addresses.ModelHelper;
-        nomaFactoryAddress = addresses.Factory;
+        modelHelper = modelHelperAddress;
+        nomaFactoryAddress = factoryAddress;
+
+        if (WMON.code.length == 0) {
+            WMON = address(new WETH());
+            console2.log("Local WMON deployed:", WMON);
+
+            Resolver resolver = Resolver(resolverAddress);
+            bytes32[] memory names = new bytes32[](2);
+            address[] memory addrs = new address[](2);
+            names[0] = bytes32("WETH");
+            addrs[0] = WMON;
+            names[1] = bytes32("WMON");
+            addrs[1] = WMON;
+
+            if (!resolver.areAddressesImported(names, addrs)) {
+                resolver.importAddresses(names, addrs);
+            }
+        }
 
         NomaFactory nomaFactory = NomaFactory(nomaFactoryAddress);
 

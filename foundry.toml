@@ -5,17 +5,20 @@ libs = ["lib"]
 fs_permissions = [{ access = "read", path = "./"}]
 auto_detect_remappings = false
 solc_version="0.8.23"
+via_ir = true
+optimizer = true
+optimizer_runs = 1
 
 remappings = [
     "ds-test/=lib/forge-std/lib/ds-test/src/",
     "forge-std/=lib/forge-std/src/",
     "solmate/=lib/solmate/src/",
     "solidity-stringutils/=lib/solidity-stringutils/",
-    "openzeppelin/contracts/=lib/openzeppelin-contracts/contracts/",
     "@openzeppelin/contracts/=lib/openzeppelin-contracts/contracts/",
     "@openzeppelin/contracts-upgradeable/=lib/openzeppelin-contracts-upgradeable/contracts/",
     "openzeppelin-contracts/=lib/openzeppelin-contracts/",
     "v3-core/=lib/v3-core/contracts",
+    "@uniswap/v3-core/=lib/v3-core/contracts",
     "v3-periphery/=lib/v3-periphery/contracts/",
     "abdk/=lib/abdk-libraries-solidity"
 ]

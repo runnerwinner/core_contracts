@@ -84,14 +84,14 @@ contract SellAll is Script {
         uint256 tokenBalance = amphor.balanceOf(deployer);
 
         uint256 tokenBalanceBefore = amphor.balanceOf(address(deployer));
-        uint256 spotPrice = Conversions.sqrtPriceX96ToPrice(sqrtRatioX96, 18);
+        uint256 spotPrice = Conversions.sqrtPriceX96ToPrice(sqrtRatioX96, 18, address(vault));
         uint256 salePrice = spotPrice + (spotPrice * 1 / 100);
 
         console.log("Token balance is: %s", tokenBalance);
 
         for (uint i = 0; i < totalTrades; i++) {
             (sqrtRatioX96,,,,,,) = IUniswapV3Pool(vault.pool()).slot0();
-            spotPrice = Conversions.sqrtPriceX96ToPrice(sqrtRatioX96, 18);
+            spotPrice = Conversions.sqrtPriceX96ToPrice(sqrtRatioX96, 18, address(vault));
             salePrice = spotPrice - (spotPrice * 5 / 1000);
 
             uint256 amount = tokenBalance / totalTrades;

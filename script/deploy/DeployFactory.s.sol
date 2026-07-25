@@ -15,7 +15,9 @@ import { DeployerFactory } from "../../src/factory/DeployerFactory.sol";
 import { ExtFactory } from "../../src/factory/ExtFactory.sol";
 import { Resolver } from "../../src/Resolver.sol";
 import { NomaDividends } from "../../src/controllers/NomaDividends.sol";
-import { WETH9 } from "../../src/token/WETH9.sol";
+import { WETH } from "solmate/tokens/WETH.sol";
+import { MockV3Factory } from "../../src/mock/MockV3Factory.sol";
+// import { WETH9 } from "../../src/token/WETH9.sol";
 
 interface IWETH {
     function mintTo(address to, uint256 amount) external;
@@ -67,6 +69,24 @@ contract DeployFactory is Script {
 
         vm.startBroadcast(privateKey);
 
+        address uniswapFactory = isMainnet ? uniswapFactory_monad_mainnet : uniswapFactory_monad_testnet;
+        address pancakeFactory = isMainnet ? pancakeSwapFactory__monad_mainnet : pancakeSwapFactory__monad_testnet;
+
+        if (WMON.code.length == 0) {
+            WMON = address(new WETH());
+            console.log("Local WMON deployed: ", WMON);
+        }
+
+        if (uniswapFactory.code.length == 0) {
+            uniswapFactory = address(new MockV3Factory());
+            console.log("Local mock Uniswap factory deployed: ", uniswapFactory);
+        }
+
+        if (pancakeFactory.code.length == 0) {
+            pancakeFactory = address(new MockV3Factory());
+            console.log("Local mock Pancake factory deployed: ", pancakeFactory);
+        }
+
         expectedAddressesInResolver.push(
             ContractInfo("WMON", WMON)
         );
@@ -93,8 +113,8 @@ contract DeployFactory is Script {
 
         // Noma Factory
         nomaFactory = new NomaFactory(
-            isMainnet ? uniswapFactory_monad_mainnet : uniswapFactory_monad_testnet,
-            isMainnet ? pancakeSwapFactory__monad_mainnet : pancakeSwapFactory__monad_testnet,
+            uniswapFactory,
+            pancakeFactory,
             address(resolver),
             address(deploymentFactory),
             address(extFactory),
@@ -119,15 +139,16 @@ contract DeployFactory is Script {
             5,              // lowBalanceThresholdFactor
             2,              // highBalanceThresholdFactor
             5,              // inflationFee
-            25,             // maxLoanUtilization
             27,             // loan interest fee
+            25,             // maxLoanUtilization
             0.1e18,         // deployFee (ETH)
             25,             // presalePremium (25%)
             1_250,          // selfRepayLtvTreshold
             0.5e18,         // Adaptive supply curve half step
             2,              // Skim ratio
             Decimals(6, 18),// min and max decimals
-            1e14            // basePriceDecimals
+            1e14,            // basePriceDecimals
+            1000           // reservedBalanceThreshold
         );
 
         PresaleProtocolParams memory _presaleParams =

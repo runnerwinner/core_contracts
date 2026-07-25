@@ -4,7 +4,7 @@ pragma solidity ^0.8.0;
 import "forge-std/Script.sol";
 import { Utils } from "../../src/libraries/Utils.sol";
 import { Resolver } from "../../src/Resolver.sol";
-import { WETH9 } from "../../src/token/WETH9.sol";
+// import { WETH9 } from "../../src/token/WETH9.sol";
 
 struct ContractInfo {
     string name;
@@ -26,11 +26,11 @@ contract DeployFactory is Script {
 
         resolver = Resolver(0xe4411394A43AB86f486C85164deB6E6Ac83E83DD); // Replace with actual resolver address
 
-        WETH9 weth = new WETH9(deployer);
+        // WETH9 weth = new WETH9(deployer);
 
-        expectedAddressesInResolver.push(
-            ContractInfo("WMON", address(weth))
-        );
+        // expectedAddressesInResolver.push(
+        //     ContractInfo("WMON", address(weth))
+        // );
 
         configureResolver();
 
