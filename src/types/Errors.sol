@@ -65,3 +65,5 @@ error NothingToWithdraw();
 error OnlyOwner();
 error NotAuthorized();
 error TransferFailed();
+error ResolverNotSet();
+error InvalidPosition();

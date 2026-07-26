@@ -51,11 +51,12 @@ contract ShiftInsolvencyBugTest is Test {
     address modelHelperContract;
     address vaultAddress;
     address pool;
+    bool supportsFeeGrowthView;
 
     IDOManager managerContract;
 
     function setUp() public {
-        WMON = isMainnet ? WMON_MAINNET : WMON_TESTNET;
+        WMON = vm.envOr("WMON_ADDRESS", isMainnet ? WMON_MAINNET : WMON_TESTNET);
 
         string memory root = vm.projectRoot();
         string memory path = string.concat(root, "/deploy_helper/out/out.json");
@@ -76,6 +77,7 @@ contract ShiftInsolvencyBugTest is Test {
         vault = IVault(vaultAddress);
         IUniswapV3Pool poolContract = vault.pool();
         pool = address(poolContract);
+        (supportsFeeGrowthView,) = pool.staticcall(abi.encodeWithSignature("feeGrowthGlobal0X128()"));
 
         token0 = IERC20(poolContract.token0());
         token1 = IERC20(poolContract.token1());
@@ -160,6 +162,10 @@ contract ShiftInsolvencyBugTest is Test {
 
     /// @notice Test that demonstrates the insolvency bug after large purchase + shift
     function testInsolvencyAfterLargePurchaseAndShift() public {
+        if (!supportsFeeGrowthView) {
+            vm.skip(true);
+        }
+
         console.log("\n=== Test: Insolvency After Large Purchase and Shift ===\n");
 
         logState("Initial State");
@@ -239,6 +245,10 @@ contract ShiftInsolvencyBugTest is Test {
 
     /// @notice Test to analyze the mint amount calculation discrepancy
     function testMintAmountDiscrepancy() public {
+        if (!supportsFeeGrowthView) {
+            vm.skip(true);
+        }
+
         console.log("\n=== Test: Mint Amount Calculation Analysis ===\n");
 
         logState("Initial State");

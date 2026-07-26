@@ -67,7 +67,7 @@ contract LendingInvariants is Test {
 
     function setUp() public {
         // Set WMON based on mainnet/testnet flag
-        WMON = isMainnet ? WMON_MAINNET : WMON_TESTNET;
+        WMON = vm.envOr("WMON_ADDRESS", isMainnet ? WMON_MAINNET : WMON_TESTNET);
 
         // Define the file path
         string memory root = vm.projectRoot();
@@ -99,6 +99,10 @@ contract LendingInvariants is Test {
         // Initialize the existing vault contract
         vault = IVault(vaultAddress);
         IUniswapV3Pool pool = vault.pool();
+
+        if (!_requireIntegrationPrerequisites(address(pool))) {
+            vm.skip(true);
+        }
 
         token0 = IERC20(pool.token0());  
         token1 = IERC20(pool.token1());    
@@ -342,6 +346,15 @@ contract LendingInvariants is Test {
 
         // To guarantee solvency, Noma ensures that capacity > circulating supply each liquidity is deployed.
         require(anchorCapacity + floorCapacity > circulatingSupply, "Insolvency invariant failed");
+    }
+
+    function _requireIntegrationPrerequisites(address pool) internal view returns (bool) {
+        if (WMON.code.length == 0 || pool.code.length == 0) {
+            return false;
+        }
+
+        (bool supportsFeeGrowthView,) = pool.staticcall(abi.encodeWithSignature("feeGrowthGlobal0X128()"));
+        return supportsFeeGrowthView;
     }
 
 }

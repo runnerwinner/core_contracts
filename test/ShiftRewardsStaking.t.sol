@@ -70,7 +70,7 @@ contract ShiftRewardsStakingTest is Test {
 
     function setUp() public {
         // Set WMON based on mainnet/testnet flag
-        WMON = isMainnet ? WMON_MAINNET : WMON_TESTNET;
+        WMON = vm.envOr("WMON_ADDRESS", isMainnet ? WMON_MAINNET : WMON_TESTNET);
 
         string memory root = vm.projectRoot();
         string memory path = string.concat(root, "/deploy_helper/out/out.json");

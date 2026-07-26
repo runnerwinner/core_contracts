@@ -5,7 +5,7 @@ import "forge-std/Test.sol";
 import {stdJson} from "forge-std/StdJson.sol";
 import "./token/TestMockNomaToken.sol";
 import "./token/TestMockNomaTokenV2.sol";
-import "openzeppelin/contracts/proxy/ERC1967/ERC1967Proxy.sol";
+import "@openzeppelin/contracts/proxy/ERC1967/ERC1967Proxy.sol";
 
 struct ContractAddressesJson {
     address Factory;

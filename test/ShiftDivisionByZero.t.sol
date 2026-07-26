@@ -59,7 +59,7 @@ contract ShiftDivisionByZeroTest is Test {
 
     function setUp() public {
         // Set WMON based on mainnet/testnet flag
-        WMON = isMainnet ? WMON_MAINNET : WMON_TESTNET;
+        WMON = vm.envOr("WMON_ADDRESS", isMainnet ? WMON_MAINNET : WMON_TESTNET);
 
         string memory root = vm.projectRoot();
         string memory path = string.concat(root, "/deploy_helper/out/deployment.json");
@@ -86,6 +86,10 @@ contract ShiftDivisionByZeroTest is Test {
 
         token0 = IERC20(poolContract.token0());
         token1 = IERC20(poolContract.token1());
+
+        if (!_requireIntegrationPrerequisites()) {
+            vm.skip(true);
+        }
 
         console.log("Vault address:", vaultAddress);
         console.log("Pool address:", pool);
@@ -127,6 +131,16 @@ contract ShiftDivisionByZeroTest is Test {
     function isAtMaxPrice() internal view returns (bool) {
         (uint160 sqrtPriceX96,,,,,,) = IUniswapV3Pool(pool).slot0();
         return sqrtPriceX96 >= 1461446703485210103287273052203988822378723970341;
+    }
+
+    function _requireIntegrationPrerequisites() internal view returns (bool) {
+        if (WMON.code.length == 0 || pool.code.length == 0) {
+            return false;
+        }
+
+        // ModelHelper paths used by these tests require this pool selector.
+        (bool supportsFeeGrowthView,) = pool.staticcall(abi.encodeWithSignature("feeGrowthGlobal0X128()"));
+        return supportsFeeGrowthView;
     }
 
     function buyTokens(uint256 amount) internal returns (uint256 tokensBought) {

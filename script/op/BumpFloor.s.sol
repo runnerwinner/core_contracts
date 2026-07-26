@@ -4,7 +4,6 @@ pragma solidity ^0.8.0;
 import "forge-std/Script.sol";
 import { Utils } from "../../src/libraries/Utils.sol";
 import { Resolver } from "../../src/Resolver.sol";
-import { WETH9 } from "../../src/token/WETH9.sol";
 import { BaseVault } from "../../src/vault/BaseVault.sol";
 import { IVault } from "../../src/interfaces/IVault.sol";
 import {ModelHelper} from  "../../src/model/Helper.sol";

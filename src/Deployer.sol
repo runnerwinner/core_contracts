@@ -148,11 +148,10 @@ contract Deployer is Ownable {
     /// @dev Transfers owed amounts of token0 and token1 to the pool.
     /// @param amount0Owed Amount of token0 owed to the pool.
     /// @param amount1Owed Amount of token1 owed to the pool.
-    /// @param data Additional callback data.
     function uniswapV3MintCallback(
         uint256 amount0Owed, 
         uint256 amount1Owed, 
-        bytes calldata data
+        bytes calldata
     ) external {
         if (msg.sender != address(pool)) revert CallbackCaller();
 
@@ -178,11 +177,10 @@ contract Deployer is Ownable {
     /// @dev Transfers owed amounts of token0 and token1 to the pool.
     /// @param amount0Owed Amount of token0 owed to the pool.
     /// @param amount1Owed Amount of token1 owed to the pool.
-    /// @param data Additional callback data.
     function pancakeV3MintCallback(
         uint256 amount0Owed, 
         uint256 amount1Owed, 
-        bytes calldata data
+        bytes calldata
     ) external {
         if (msg.sender != address(pool)) revert CallbackCaller();
 
@@ -312,19 +310,19 @@ contract Deployer is Ownable {
     /**
      * @notice Adjusts the floor liquidity position by shifting it to a new price range.
      * @dev This function interacts with the LiquidityDeployer library to modify the floor position.
-     * @param pool The address of the Uniswap V3 pool containing the floor position.
+     * @param pool_ The address of the Uniswap V3 pool containing the floor position.
      * @param receiver The address that will receive the adjusted floor position.
      * @param newFloorPrice The new price for the adjusted floor liquidity.
      * @param newFloorBalance The new balance of token1 for the adjusted floor liquidity.
-     * @param floorPosition The existing floor liquidity position to be adjusted.
+     * @param floorPosition_ The existing floor liquidity position to be adjusted.
      * @return newPosition The newly adjusted floor liquidity position.
      */
     function shiftFloor(
-        address pool,
+        address pool_,
         address receiver,
         uint256 newFloorPrice,
         uint256 newFloorBalance,
-        LiquidityPosition memory floorPosition
+        LiquidityPosition memory floorPosition_
     ) public isVault returns (LiquidityPosition memory newPosition) {
         if (receiver == address(0)) revert ("No receiver");
         // revert(
@@ -337,11 +335,11 @@ contract Deployer is Ownable {
         // );        
         return LiquidityDeployer
         .shiftFloor(
-            pool, 
+            pool_, 
             receiver, 
             newFloorPrice,
             newFloorBalance,
-            floorPosition
+            floorPosition_
         );
     }
     

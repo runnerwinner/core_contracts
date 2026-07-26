@@ -6,8 +6,8 @@ import "forge-std/Test.sol";
 import {TestMockNomaToken} from "../token/TestMockNomaToken.sol";
 import {IUniswapV3Pool} from "v3-core/interfaces/IUniswapV3Pool.sol";
 import {RewardParams} from "../../src/types/Types.sol";
-import {Math} from "openzeppelin/contracts/utils/math/Math.sol";
-import {ERC1967Proxy} from "openzeppelin/contracts/proxy/ERC1967/ERC1967Proxy.sol";
+import {Math} from "@openzeppelin/contracts/utils/math/Math.sol";
+import {ERC1967Proxy} from "@openzeppelin/contracts/proxy/ERC1967/ERC1967Proxy.sol";
 import {MathInt} from "../../src/libraries/MathInt.sol";
 import {FixedPointMathLib} from "solmate/utils/FixedPointMathLib.sol";
 

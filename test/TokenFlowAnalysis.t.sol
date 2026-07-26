@@ -52,11 +52,12 @@ contract TokenFlowAnalysisTest is Test {
     address vaultAddress;
     address pool;
     address stakingContract;
+    bool supportsFeeGrowthView;
 
     IDOManager managerContract;
 
     function setUp() public {
-        WMON = isMainnet ? WMON_MAINNET : WMON_TESTNET;
+        WMON = vm.envOr("WMON_ADDRESS", isMainnet ? WMON_MAINNET : WMON_TESTNET);
 
         string memory root = vm.projectRoot();
         string memory path = string.concat(root, "/deploy_helper/out/out.json");
@@ -77,6 +78,7 @@ contract TokenFlowAnalysisTest is Test {
         vault = IVault(vaultAddress);
         IUniswapV3Pool poolContract = vault.pool();
         pool = address(poolContract);
+        (supportsFeeGrowthView,) = pool.staticcall(abi.encodeWithSignature("feeGrowthGlobal0X128()"));
 
         token0 = IERC20(poolContract.token0());
         token1 = IERC20(poolContract.token1());
@@ -84,6 +86,11 @@ contract TokenFlowAnalysisTest is Test {
     }
 
     function testAnalyzeTokenDistribution() public view {
+        if (!supportsFeeGrowthView) {
+            console.log("Skipping: pool does not support feeGrowthGlobal0X128");
+            return;
+        }
+
         console.log("\n=== Token Distribution Analysis ===\n");
 
         _logPositionBalances();
@@ -147,6 +154,11 @@ contract TokenFlowAnalysisTest is Test {
     }
 
     function testFindMajorHolders() public view {
+        if (!supportsFeeGrowthView) {
+            console.log("Skipping: pool does not support feeGrowthGlobal0X128");
+            return;
+        }
+
         console.log("\n=== Finding Token Holders ===\n");
 
         uint256 totalSupply = noma.totalSupply();

@@ -81,9 +81,9 @@ done
 sed -i '$ s/,$//' "$DEPLOYMENT_FILE"
 echo "}}" >> "$DEPLOYMENT_FILE"
 
-# Create out.json with specific keys
+# Create out.json with specific keys used by tests/scripts
 echo "{ \"$NETWORK_ID\": {" > "$OUT_FILE"
-for key in "IDOHelper" "ModelHelper" "Proxy" "Factory"; do
+for key in "IDOHelper" "ModelHelper" "Proxy" "Factory" "Resolver"; do
   address=$(grep -o "\"$key\": \".*\"" "$DEPLOYMENT_FILE" | awk -F: '{print $2}' | xargs)
   if [ -n "$address" ]; then
     echo "  \"$key\": \"$address\"," >> "$OUT_FILE"

@@ -6,8 +6,8 @@ import "forge-std/Script.sol";
 
 import "./token/TestMockNomaToken.sol";
 import "./token/TestMockNomaTokenV2.sol";
-import "openzeppelin/contracts/proxy/ERC1967/ERC1967Proxy.sol";
-
+import "@openzeppelin/contracts/proxy/ERC1967/ERC1967Proxy.sol";
+import "forge-std/console.sol";
 contract DeployToken is Test {
     TestMockNomaToken public mockNomaToken;
     TestMockNomaTokenV2 public mockNomaTokenV2;

@@ -41,6 +41,45 @@ struct ContractInfo {
     address addr;
 }
 
+contract MockWMON {
+    string public name = "Wrapped MON";
+    string public symbol = "WMON";
+    uint8 public decimals = 18;
+
+    mapping(address => uint256) public balanceOf;
+    mapping(address => mapping(address => uint256)) public allowance;
+
+    function deposit() external payable {
+        balanceOf[msg.sender] += msg.value;
+    }
+
+    function withdraw(uint256 amount) external {
+        require(balanceOf[msg.sender] >= amount, "Insufficient balance");
+        balanceOf[msg.sender] -= amount;
+        payable(msg.sender).transfer(amount);
+    }
+
+    function transfer(address to, uint256 amount) external returns (bool) {
+        balanceOf[msg.sender] -= amount;
+        balanceOf[to] += amount;
+        return true;
+    }
+
+    function approve(address spender, uint256 amount) external returns (bool) {
+        allowance[msg.sender][spender] = amount;
+        return true;
+    }
+
+    function transferFrom(address from, address to, uint256 amount) external returns (bool) {
+        allowance[from][msg.sender] -= amount;
+        balanceOf[from] -= amount;
+        balanceOf[to] += amount;
+        return true;
+    }
+
+    receive() external payable {}
+}
+
 /// @title PresaleTest
 /// @notice Comprehensive tests for the Presale contract using real fork deployments
 /// @dev Tests cover deposit, finalization, withdrawal, referrals, emergency withdrawal, and admin functions
@@ -63,6 +102,7 @@ contract PresaleTest is Test {
     AdaptiveSupply adaptiveSupply;
     TokenFactory tokenFactory;
     PresaleFactory presaleFactory;
+    MockWMON mockWMON;
 
     // Deployed vault and presale
     address vault;
@@ -94,10 +134,21 @@ contract PresaleTest is Test {
     uint256 public maxContribution;
 
     function setUp() public {
+        // Some local environments set DEPLOYER to a contract address, but Presale
+        // fee payout uses a 2300-gas transfer path that expects an EOA recipient.
+        if (deployer.code.length > 0) {
+            deployer = makeAddr("localDeployerEOA");
+        }
+
         // Set addresses based on mainnet/testnet flag
-        WMON = isMainnet ? WMON_MAINNET : WMON_TESTNET;
-        uniswapFactory = isMainnet ? UNISWAP_FACTORY_MAINNET : UNISWAP_FACTORY_TESTNET;
-        pancakeSwapFactory = isMainnet ? PANCAKESWAP_FACTORY_MAINNET : PANCAKESWAP_FACTORY_TESTNET;
+        WMON = vm.envOr("WMON_ADDRESS", isMainnet ? WMON_MAINNET : WMON_TESTNET);
+        uniswapFactory = vm.envOr("UNISWAP_FACTORY_ADDRESS", isMainnet ? UNISWAP_FACTORY_MAINNET : UNISWAP_FACTORY_TESTNET);
+        pancakeSwapFactory = vm.envOr("PANCAKESWAP_FACTORY_ADDRESS", isMainnet ? PANCAKESWAP_FACTORY_MAINNET : PANCAKESWAP_FACTORY_TESTNET);
+
+        if (vm.envOr("USE_MOCK_WMON", true)) {
+            mockWMON = new MockWMON();
+            WMON = address(mockWMON);
+        }
 
         // Skip if not running on fork (Uniswap factory won't be deployed)
         if (uniswapFactory.code.length == 0) {

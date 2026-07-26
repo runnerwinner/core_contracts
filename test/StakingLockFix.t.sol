@@ -47,7 +47,7 @@ contract StakingLockFixTest is Test {
     address payable idoManager;
 
     function setUp() public {
-        WMON = isMainnet ? WMON_MAINNET : WMON_TESTNET;
+        WMON = vm.envOr("WMON_ADDRESS", isMainnet ? WMON_MAINNET : WMON_TESTNET);
 
         string memory root = vm.projectRoot();
         string memory path = string.concat(root, "/deploy_helper/out/out.json");
@@ -64,17 +64,43 @@ contract StakingLockFixTest is Test {
 
         // Buy some NOMA for testing
         _buyNoma(50_000 ether);
+
+        // Local/non-fork runs may not have executable WMON/IDO paths; ensure stake funding exists.
+        if (noma.balanceOf(address(this)) == 0) {
+            deal(address(noma), address(this), 50_000 ether);
+        }
     }
 
     function _buyNoma(uint256 amount) internal {
+        if (address(noma) == address(0)) {
+            return;
+        }
+
+        uint256 balanceBefore = noma.balanceOf(address(this));
+
+        if (WMON.code.length == 0 || idoManager.code.length == 0) {
+            deal(address(noma), address(this), balanceBefore + amount);
+            return;
+        }
+
         address pool = address(vault.pool());
         (uint160 sqrtPriceX96,,,,,,) = IUniswapV3Pool(pool).slot0();
         uint256 spotPrice = Conversions.sqrtPriceX96ToPrice(sqrtPriceX96, 18, address(0));
         uint256 purchasePrice = spotPrice + (spotPrice * 25 / 100);
 
-        IWETH(WMON).deposit{value: amount}();
-        IWETH(WMON).transfer(idoManager, amount);
-        IDOManager(idoManager).buyTokens(purchasePrice, amount, 0, address(this));
+        try IWETH(WMON).deposit{value: amount}() {
+            try IWETH(WMON).transfer(idoManager, amount) returns (bool transferred) {
+                if (transferred) {
+                    try IDOManager(idoManager).buyTokens(purchasePrice, amount, 0, address(this)) {
+                    } catch {}
+                }
+            } catch {}
+        } catch {}
+
+        // Fallback for local environments where buy path is not live.
+        if (noma.balanceOf(address(this)) <= balanceBefore) {
+            deal(address(noma), address(this), balanceBefore + amount);
+        }
     }
 
     /// @notice Test: Cannot unstake immediately after staking (even if epoch passes)

@@ -60,7 +60,7 @@ contract SecurityFixesTest is Test {
 
     function test_TokenRepo_TransferOwnership_OnlyOwnerCanInitiate() public {
         vm.prank(attacker);
-        vm.expectRevert(abi.encodeWithSelector(AccessDenied.selector, 4));
+        vm.expectRevert(abi.encodeWithSelector(AccessDenied.selector, 3));
         tokenRepo.transferOwnership(attacker);
     }
 
@@ -71,13 +71,13 @@ contract SecurityFixesTest is Test {
 
         // Attacker tries to accept
         vm.prank(attacker);
-        vm.expectRevert(abi.encodeWithSelector(AccessDenied.selector, 0));
+        vm.expectRevert(abi.encodeWithSelector(AccessDenied.selector, 2));
         tokenRepo.acceptOwnership();
     }
 
     function test_TokenRepo_TransferOwnership_CannotSetToZero() public {
         vm.prank(owner);
-        vm.expectRevert(abi.encodeWithSelector(ZeroValue.selector, 0)); // address
+        vm.expectRevert(InvalidAddress.selector);
         tokenRepo.transferOwnership(address(0));
     }
 
@@ -233,7 +233,7 @@ contract SecurityFixesTest is Test {
         token.transfer(address(tokenRepo), 100e18);
 
         vm.prank(attacker);
-        vm.expectRevert(abi.encodeWithSelector(AccessDenied.selector, 4));
+        vm.expectRevert(abi.encodeWithSelector(AccessDenied.selector, 3));
         tokenRepo.transferToRecipient(address(token), attacker, 50e18);
     }
 }

@@ -31,6 +31,7 @@ import { ModelHelper } from "../src/model/Helper.sol";
 import { AdaptiveSupply } from "../src/controllers/supply/AdaptiveSupply.sol";
 import { PresaleFactory } from "../src/factory/PresaleFactory.sol";
 import { IVault } from "../src/interfaces/IVault.sol";
+import { MockV3Factory } from "../src/mock/MockV3Factory.sol";
 
 struct ContractInfo {
     string name;
@@ -111,6 +112,7 @@ contract PrivilegedParametersTest is Test {
     AdaptiveSupply adaptiveSupply;
     TokenFactory tokenFactory;
     MockWMON mockWMON;
+    MockV3Factory mockV3Factory;
 
     // Mainnet addresses
     address constant UNISWAP_FACTORY_MAINNET = 0x204FAca1764B154221e35c0d20aBb3c525710498;
@@ -130,14 +132,26 @@ contract PrivilegedParametersTest is Test {
 
     function setUp() public {
         // Set factory addresses based on mainnet/testnet flag
-        uniswapFactory = isMainnet ? UNISWAP_FACTORY_MAINNET : UNISWAP_FACTORY_TESTNET;
-        pancakeSwapFactory = isMainnet ? PANCAKESWAP_FACTORY_MAINNET : PANCAKESWAP_FACTORY_TESTNET;
+        uniswapFactory = vm.envOr("UNISWAP_FACTORY_ADDRESS", isMainnet ? UNISWAP_FACTORY_MAINNET : UNISWAP_FACTORY_TESTNET);
+        pancakeSwapFactory = vm.envOr("PANCAKESWAP_FACTORY_ADDRESS", isMainnet ? PANCAKESWAP_FACTORY_MAINNET : PANCAKESWAP_FACTORY_TESTNET);
 
         vm.prank(deployer);
 
         // Mock WMON - use mock for local testing
         mockWMON = new MockWMON();
         WMON = address(mockWMON);
+        bool useMockWMON = vm.envOr("USE_MOCK_WMON", true);
+        bool invalidFactoryConfig =
+            uniswapFactory == WMON ||
+            pancakeSwapFactory == WMON ||
+            uniswapFactory.code.length == 0 ||
+            pancakeSwapFactory.code.length == 0;
+
+        if (useMockWMON || invalidFactoryConfig) {
+            mockV3Factory = new MockV3Factory();
+            uniswapFactory = address(mockV3Factory);
+            pancakeSwapFactory = address(mockV3Factory);
+        }
 
         // Model Helper
         modelHelper = new ModelHelper();

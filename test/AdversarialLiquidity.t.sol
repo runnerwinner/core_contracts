@@ -68,10 +68,11 @@ contract AdversarialLiquidityTest is Test {
     address adversary1 = address(0xAD01);
     address adversary2 = address(0xAD02);
     address adversary3 = address(0xAD03);
+    bool supportsFeeGrowthView;
 
     function setUp() public {
         // Set WMON based on mainnet/testnet flag
-        WMON = isMainnet ? WMON_MAINNET : WMON_TESTNET;
+        WMON = vm.envOr("WMON_ADDRESS", isMainnet ? WMON_MAINNET : WMON_TESTNET);
 
         string memory root = vm.projectRoot();
         string memory path = string.concat(root, "/deploy_helper/out/out.json");
@@ -94,6 +95,8 @@ contract AdversarialLiquidityTest is Test {
 
         token0 = IERC20(pool.token0());
         token1 = IERC20(pool.token1());
+
+        (supportsFeeGrowthView,) = address(pool).staticcall(abi.encodeWithSignature("feeGrowthGlobal0X128()"));
 
         console.log("Vault address:", vaultAddress);
         console.log("Pool address:", address(pool));
@@ -143,6 +146,10 @@ contract AdversarialLiquidityTest is Test {
 
     /// @notice Test behavior when external actor adds liquidity on the Anchor range
     function testAdversarial_ExternalLiquidityOnAnchorRange() public {
+        if (!supportsFeeGrowthView) {
+            vm.skip(true);
+        }
+
         LiquidityPosition[3] memory positions = vault.getPositions();
 
         console.log("=== Protocol Anchor Position ===");
@@ -368,6 +375,10 @@ contract AdversarialLiquidityTest is Test {
 
     /// @notice Test: Heavy concurrent trading with external liquidity
     function testAdversarial_HeavyConcurrentTrading() public {
+        if (!supportsFeeGrowthView) {
+            vm.skip(true);
+        }
+
         // Simulate heavy trading activity
         for (uint i = 0; i < 10; i++) {
             // Buy

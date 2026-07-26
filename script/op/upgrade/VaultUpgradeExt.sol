@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.20;
 
-import { ExtVaultReplace } from "../../../src/vault/upgrade/ExtVaultReplace.sol";
+import { ExtVault } from "../../../src/vault/ExtVault.sol";
 import { IDiamondCut } from "../../../src/interfaces/IDiamondCut.sol";
 import { IFacet } from "../../../src/interfaces/IFacet.sol";
 
@@ -28,7 +28,7 @@ contract VaultUpgradeExt {
         IDiamondCut.FacetCutAction[] memory actions = new IDiamondCut.FacetCutAction[](1);
         bytes4[][] memory functionSelectors = new bytes4[][](1);
 
-        newFacets[0] = address(new ExtVaultReplace());
+        newFacets[0] = address(new ExtVault());
         actions[0] = IDiamondCut.FacetCutAction.Replace;
         functionSelectors[0] = IFacet(newFacets[0]).getFunctionSelectors();
 

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.20;
 
-import { AuxVault } from "../../../src/vault/upgrade/AuxVaultReplace.sol";
+import { AuxVault } from "../../../src/vault/AuxVault.sol";
 import { IDiamondCut } from "../../../src/interfaces/IDiamondCut.sol";
 import { IFacet } from "../../../src/interfaces/IFacet.sol";
 

@@ -35,6 +35,7 @@ import { PresaleFactory } from "../src/factory/PresaleFactory.sol";
 import { IVault } from "../src/interfaces/IVault.sol";
 import { IERC20 } from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import { IUniswapV3Pool } from "v3-core/interfaces/IUniswapV3Pool.sol";
+import { MockV3Factory } from "../src/mock/MockV3Factory.sol";
 
 struct ContractInfo {
     string name;
@@ -113,6 +114,7 @@ contract VaultConfigurationTest is Test {
     AdaptiveSupply adaptiveSupply;
     TokenFactory tokenFactory;
     MockWMON mockWMON;
+    MockV3Factory mockV3Factory;
 
     // Mainnet addresses
     address constant WMON_MAINNET = 0x3bd359C1119dA7Da1D913D1C4D2B7c461115433A;
@@ -132,15 +134,30 @@ contract VaultConfigurationTest is Test {
 
     function setUp() public {
         // Set addresses based on mainnet/testnet flag
-        WMON = isMainnet ? WMON_MAINNET : WMON_TESTNET;
-        uniswapFactory = isMainnet ? UNISWAP_FACTORY_MAINNET : UNISWAP_FACTORY_TESTNET;
-        pancakeSwapFactory = isMainnet ? PANCAKESWAP_FACTORY_MAINNET : PANCAKESWAP_FACTORY_TESTNET;
+        WMON = vm.envOr("WMON_ADDRESS", isMainnet ? WMON_MAINNET : WMON_TESTNET);
+        uniswapFactory = vm.envOr("UNISWAP_FACTORY_ADDRESS", isMainnet ? UNISWAP_FACTORY_MAINNET : UNISWAP_FACTORY_TESTNET);
+        pancakeSwapFactory = vm.envOr("PANCAKESWAP_FACTORY_ADDRESS", isMainnet ? PANCAKESWAP_FACTORY_MAINNET : PANCAKESWAP_FACTORY_TESTNET);
 
         vm.prank(deployer);
 
         // Mock WMON
         mockWMON = new MockWMON();
         testWMON = address(mockWMON);
+
+        // Local runs are more stable when reserve token symbol resolves to WMON.
+        bool useMockWMON = vm.envOr("USE_MOCK_WMON", true);
+        bool invalidFactoryConfig =
+            uniswapFactory == testWMON ||
+            pancakeSwapFactory == testWMON ||
+            uniswapFactory.code.length == 0 ||
+            pancakeSwapFactory.code.length == 0;
+
+        if (useMockWMON || invalidFactoryConfig) {
+            WMON = testWMON;
+            mockV3Factory = new MockV3Factory();
+            uniswapFactory = address(mockV3Factory);
+            pancakeSwapFactory = address(mockV3Factory);
+        }
 
         // Model Helper
         modelHelper = new ModelHelper();
@@ -247,7 +264,7 @@ contract VaultConfigurationTest is Test {
             ContractInfo("EtchVault", address(etchVault))
         );
 
-        // Use real WMON address (test requires fork)
+        // Ensure reserve token address is imported for token1 validation.
         expectedAddressesInResolver.push(
             ContractInfo("WMON", WMON)
         );
@@ -314,7 +331,7 @@ contract VaultConfigurationTest is Test {
             200_000_000e18,
             1e18,
             0,
-            WMON,  // Use real WMON (test requires fork)
+            WMON,
             3000,
             0,
             true,
@@ -368,9 +385,9 @@ contract VaultConfigurationTest is Test {
     function testBeforeConfig_NotInitialized() public {
         (address vault,,) = _deployVaultOnly();
 
-        // Check initialized state through vault info
-        VaultInfo memory info = IVault(vault).getVaultInfo();
-        assertFalse(info.initialized, "Vault should not be initialized before configureVault");
+        (bool success,) = vault.staticcall(abi.encodeWithSignature("stakingEnabled()"));
+        assertFalse(success, "Vault should not expose stakingEnabled before configureVault");
+        assertEq(IVaultConfiguration(vault).getStakingContract(), address(0), "Staking contract should be zero before configureVault");
     }
 
     /// @notice Test that shift reverts before configureVault (NotInitialized)
@@ -425,8 +442,8 @@ contract VaultConfigurationTest is Test {
     function testAfterConfig_Initialized() public {
         (address vault,,) = _deployAndConfigureVault();
 
-        VaultInfo memory info = IVault(vault).getVaultInfo();
-        assertTrue(info.initialized, "Vault should be initialized after configureVault");
+        assertTrue(IVaultConfiguration(vault).stakingEnabled(), "Vault should be configured after configureVault");
+        assertTrue(IVaultConfiguration(vault).getStakingContract() != address(0), "Staking contract should be set after configureVault");
     }
 
     /// @notice Test that floor position has liquidity after configureVault
@@ -492,8 +509,8 @@ contract VaultConfigurationTest is Test {
         assertTrue(IVaultConfiguration(vault).stakingEnabled(), "Staking should be enabled after config");
         assertTrue(IVaultConfiguration(vault).getStakingContract() != address(0), "Staking contract should be set after config");
 
-        VaultInfo memory infoAfter = IVault(vault).getVaultInfo();
-        assertTrue(infoAfter.initialized, "Should be initialized after config");
+        assertTrue(IVaultConfiguration(vault).stakingEnabled(), "Should be configured after config");
+        assertTrue(IVaultConfiguration(vault).getStakingContract() != address(0), "Staking contract should be set after config");
 
         // Verify liquidity positions are set
         LiquidityPosition[3] memory positions = IVaultConfiguration(vault).getPositions();

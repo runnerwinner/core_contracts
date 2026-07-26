@@ -27,7 +27,8 @@ contract TestQuoter is Test {
 
     address payable idoManager;
     address vaultAddress;
-    address quoterV2 = 0x661E93cca42AfacB172121EF892830cA3b70F08d; // Uniswap V3 QuoterV2
+    address constant DEFAULT_QUOTER_V2 = 0x661E93cca42AfacB172121EF892830cA3b70F08d; // Uniswap V3 QuoterV2
+    address quoterV2;
     // address quoterV2 = 0xB048Bbc1Ee6b733FFfCFb9e9CeF7375518e25997; // PancakeSwap QuoterV2
     IUniswapV3Pool pool;
 
@@ -38,10 +39,15 @@ contract TestQuoter is Test {
 
         // Read the JSON file
         string memory json = vm.readFile(path);
-        string memory networkId = "1337";
+        string memory networkId = vm.toString(block.chainid);
 
         // Parse individual fields to avoid struct ordering issues
         idoManager = payable(vm.parseJsonAddress(json, string.concat(".", networkId, ".IDOHelper")));
+
+        quoterV2 = vm.envOr("QUOTER_V2_ADDRESS", DEFAULT_QUOTER_V2);
+        if (quoterV2.code.length == 0) {
+            vm.skip(true);
+        }
 
         IDOManager managerContract = IDOManager(idoManager);
         require(address(managerContract) != address(0), "Manager contract address is zero");
@@ -50,7 +56,10 @@ contract TestQuoter is Test {
 
         console.log("Vault address is: ", vaultAddress);   
 
-        pool = IUniswapV3Pool(IVault(vaultAddress).pool());  
+        pool = IUniswapV3Pool(IVault(vaultAddress).pool());
+        if (address(pool).code.length == 0) {
+            vm.skip(true);
+        }
     }
 
     function testQuoteExactOutput() public {

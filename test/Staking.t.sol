@@ -44,12 +44,13 @@ contract TestStaking is Test {
     }
 
     function testMultipleStakersStakeAndUnstake() public {
-        // All users stake (with time warp between each to bypass cooldown)
+        // Move once past initial cooldown, then let all users stake.
+        vm.warp(block.timestamp + 3 days + 1);
+
+        // All users stake
         for (uint i = 0; i < NUM_USERS; i++) {
-            vm.warp(block.timestamp + 3 days + 1); // Bypass cooldown
             vm.prank(users[i]);
             staking.stake(STAKE_AMOUNT);
-            vm.stopPrank();
         }
 
         // Check balances after staking
@@ -66,19 +67,16 @@ contract TestStaking is Test {
         vm.prank(address(staking));
         staking.notifyRewardAmount(rewardAmount);
 
-        // Warp past lock-in period (1 epoch) and cooldown
-        vm.warp(block.timestamp + 3 days + 1);
+        // Warp past lock-in period and time fallback.
+        vm.warp(block.timestamp + 6 days + 1);
 
         // All users unstake
         for (uint i = 0; i < NUM_USERS; i++) {
             uint256 sNOMABalanceBefore = sNOMA.balanceOf(users[i]);
             uint256 NOMABalanceBefore = NOMA.balanceOf(users[i]);
 
-            vm.prank(users[i]);
+            vm.startPrank(users[i]);
             sNOMA.approve(address(staking), type(uint256).max);
-            vm.stopPrank();
-
-            vm.prank(users[i]);
             staking.unstake();
             vm.stopPrank();
 
@@ -108,7 +106,7 @@ contract TestStaking is Test {
     
     function testStakeUnstakeWithRebases() public {
         // Warp past initial cooldown
-        vm.warp(block.timestamp + 3 days + 1);
+        vm.warp(block.timestamp + 6 days + 1);
 
         // All users stake
         for (uint i = 0; i < NUM_USERS; i++) {
@@ -135,11 +133,8 @@ contract TestStaking is Test {
             uint256 sNOMABalanceBefore = sNOMA.balanceOf(users[i]);
             uint256 NOMABalanceBefore = NOMA.balanceOf(users[i]);
 
-            vm.prank(users[i]);
+            vm.startPrank(users[i]);
             sNOMA.approve(address(staking), type(uint256).max);
-            vm.stopPrank();
-
-            vm.prank(users[i]);
             staking.unstake();
             vm.stopPrank();
             
@@ -190,11 +185,8 @@ contract TestStaking is Test {
             uint256 sNOMABalanceBefore = sNOMA.balanceOf(users[i]);
             uint256 NOMABalanceBefore = NOMA.balanceOf(users[i]);
 
-            vm.prank(users[i]);
+            vm.startPrank(users[i]);
             sNOMA.approve(address(staking), type(uint256).max);
-            vm.stopPrank(); 
-
-            vm.prank(users[i]);
             staking.unstake();
             vm.stopPrank();
 

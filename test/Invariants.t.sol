@@ -58,7 +58,8 @@ contract Invariants is Test {
     address WMON;
     address private uniswapFactory;
     // address quoterV2 = 0x74b06eFA24F39C60AA7F61BD516a3eaf39613D57; // PancakeSwap QuoterV2
-    address quoterV2 = 0x661E93cca42AfacB172121EF892830cA3b70F08d; // Uniswap V3 QuoterV2
+    address constant DEFAULT_QUOTER_V2 = 0x661E93cca42AfacB172121EF892830cA3b70F08d; // Uniswap V3 QuoterV2
+    address quoterV2;
 
     address payable idoManager;
     address nomaToken;
@@ -73,8 +74,8 @@ contract Invariants is Test {
 
     function setUp() public {
         // Set addresses based on mainnet/testnet flag
-        WMON = isMainnet ? WMON_MAINNET : WMON_TESTNET;
-        uniswapFactory = isMainnet ? UNISWAP_FACTORY_MAINNET : UNISWAP_FACTORY_TESTNET;
+        WMON = vm.envOr("WMON_ADDRESS", isMainnet ? WMON_MAINNET : WMON_TESTNET);
+        uniswapFactory = vm.envOr("UNISWAP_FACTORY_ADDRESS", isMainnet ? UNISWAP_FACTORY_MAINNET : UNISWAP_FACTORY_TESTNET);
 
         // Define the file path
         string memory root = vm.projectRoot();
@@ -89,6 +90,8 @@ contract Invariants is Test {
         nomaToken = vm.parseJsonAddress(json, string.concat(".", networkId, ".Proxy"));
         modelHelperContract = vm.parseJsonAddress(json, string.concat(".", networkId, ".ModelHelper"));
 
+        quoterV2 = vm.envOr("QUOTER_V2_ADDRESS", DEFAULT_QUOTER_V2);
+
         // Log parsed addresses for verification
         console2.log("Model Helper Address:", modelHelperContract);
 
@@ -101,7 +104,29 @@ contract Invariants is Test {
         modelHelper = ModelHelper(modelHelperContract);
     }
 
+    function _requireIntegrationPrerequisites() internal {
+        if (WMON.code.length == 0 || quoterV2.code.length == 0) {
+            vm.skip(true);
+        }
+
+        IDOManager managerContract = IDOManager(idoManager);
+        IVault vault = IVault(address(managerContract.vault()));
+        address pool = address(vault.pool());
+
+        if (pool.code.length == 0) {
+            vm.skip(true);
+        }
+
+        // ModelHelper paths require full V3 pool view support.
+        (bool supportsFeeGrowthView,) = pool.staticcall(abi.encodeWithSignature("feeGrowthGlobal0X128()"));
+        if (!supportsFeeGrowthView) {
+            vm.skip(true);
+        }
+    }
+
     function testCirculatingSupply() public {     
+        _requireIntegrationPrerequisites();
+
         IDOManager managerContract = IDOManager(idoManager);
         IVault vault = IVault(address(managerContract.vault()));
 
@@ -126,6 +151,8 @@ contract Invariants is Test {
     }
 
     function testCirculatingSupplyMatchesBalances() public {
+        _requireIntegrationPrerequisites();
+
         IDOManager managerContract = IDOManager(idoManager);
         IVault vault = IVault(address(managerContract.vault()));
         address pool = address(vault.pool());
@@ -167,6 +194,8 @@ contract Invariants is Test {
 
 
     function testBuyTokens() public {
+        _requireIntegrationPrerequisites();
+
         vm.recordLogs();
         vm.startBroadcast(privateKey);
         
@@ -214,6 +243,8 @@ contract Invariants is Test {
     }
 
     function testSellTokens() public {
+        _requireIntegrationPrerequisites();
+
         vm.recordLogs();
         vm.startBroadcast(privateKey);
 
