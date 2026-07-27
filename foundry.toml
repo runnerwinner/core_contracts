@@ -8,6 +8,7 @@ solc_version="0.8.23"
 via_ir = true
 optimizer = true
 optimizer_runs = 1
+ignored_error_codes = ["license", "code-size", "init-code-size", "transient-storage", 2018, 2072, 2519, 5667]
 
 remappings = [
     "ds-test/=lib/forge-std/lib/ds-test/src/",
@@ -22,3 +23,7 @@ remappings = [
     "v3-periphery/=lib/v3-periphery/contracts/",
     "abdk/=lib/abdk-libraries-solidity"
 ]
+
+[lint]
+exclude_lints = ["named-struct-fields"]
+lint_on_build = false

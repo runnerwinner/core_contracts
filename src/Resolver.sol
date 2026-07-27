@@ -27,7 +27,7 @@ import "@openzeppelin/contracts/access/Ownable.sol";
 contract Resolver is Ownable {
     
     /// @dev Maps a name (as bytes32) to its corresponding address.
-    mapping(bytes32 => address) private addressCache;
+    // mapping(bytes32 => address) private addressCache;
 
     /// @dev Repository mapping for storing key-value pairs of addresses.
     mapping(bytes32 => address) private repository;
@@ -35,7 +35,7 @@ contract Resolver is Ownable {
     mapping(address => mapping(bytes32 => address)) private vaultAddressCache;
 
     /// @dev Maps configuration names (as bytes32) to their uint256 settings.
-    mapping(bytes32 => uint256) private uintSettings;
+    // mapping(bytes32 => uint256) private uintSettings;
 
     /// @dev Tracks allowed deployers for specific actions.
     mapping(address => bool) private deployerACL;

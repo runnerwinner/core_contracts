@@ -61,7 +61,6 @@ contract BumpFloor is Script {
         modelHelperContract = addresses.ModelHelper;
         IDOManager managerContract = IDOManager(idoManager);
         IVault vault = IVault(address(managerContract.vault()));
-        address pool = address(vault.pool());
         
         modelHelper = ModelHelper(modelHelperContract);
 

@@ -332,7 +332,6 @@ contract NomaFactoryTest is Test {
 
         // 1. Call the function
         vm.prank(deployer);
-        (address vault, address pool, address proxy) = 
         nomaFactory.deployVault(
             presaleParams,
             vaultDeployParams,
@@ -378,7 +377,6 @@ contract NomaFactoryTest is Test {
 
         // 1. Call the function
         vm.prank(deployer);
-        (address vault, address pool, address proxy) = 
         nomaFactory.deployVault(
             presaleParams,
             vaultDeployParams,
@@ -424,7 +422,6 @@ contract NomaFactoryTest is Test {
 
         // 1. Call the function
         vm.prank(deployer);
-        (address vault, address pool, address proxy) = 
         nomaFactory.deployVault(
             presaleParams,
             vaultDeployParams,
@@ -1591,7 +1588,7 @@ contract NomaFactoryTest is Test {
         );
 
         vm.prank(deployer);
-        (address vault2, address pool2, address token2) = nomaFactory.deployVault(
+        (address vault2,,) = nomaFactory.deployVault(
             presaleParams,
             existingDeployParams,
             ExistingDeployData({
@@ -1751,7 +1748,7 @@ contract NomaFactoryTest is Test {
         console.log("Loan count:", loanCount);
 
         // ============ TEST LIQUIDITY POSITIONS ============
-        (bool positionsSuccess, bytes memory positionsData) = vault2.staticcall(
+        (bool positionsSuccess,) = vault2.staticcall(
             abi.encodeWithSignature("getPositions()")
         );
         assertTrue(positionsSuccess, "getPositions should succeed");

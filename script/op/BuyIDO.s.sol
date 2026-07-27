@@ -6,7 +6,6 @@ import {IDOHelper} from  "../../test/IDO_Helper/IDOHelper.sol";
 import {Utils} from  "../../src/libraries/Utils.sol";
 import {Conversions} from  "../../src/libraries/Conversions.sol"; 
 import {AuxVault} from  "../../src/vault/AuxVault.sol";
-import {IDOHelper} from  "../../test/IDO_Helper/IDOHelper.sol";
 import {LiquidityType} from "../../src/types/Types.sol";
 import {IUniswapV3Pool} from "v3-core/interfaces/IUniswapV3Pool.sol";
 
@@ -39,8 +38,6 @@ contract BuyIDO is Script {
     address WMON = 0x3bd359C1119dA7Da1D913D1C4D2B7c461115433A;
     address payable idoManager;
     address nomaToken;
-    
-    address payable idoManagerAddress = payable(idoManager);
 
     function run() public {  
         vm.recordLogs();
@@ -66,17 +63,17 @@ contract BuyIDO is Script {
         idoManager = payable(0x40abA8961F44f548C815dACD1C6f3a96dc5e8579); //payable(addresses.IDOHelper);
         nomaToken = 0x1bC268ba8e6add3A72f2092f04963D43D728FF55; //addresses.Proxy;
 
-        IDOHelper idoManager = IDOHelper(idoManager);
+        IDOHelper idoManagerContract = IDOHelper(idoManager);
         IAmphorToken amphor = IAmphorToken(nomaToken);
 
-        AuxVault vault = AuxVault(address(idoManager.vault()));
+        AuxVault vault = AuxVault(address(idoManagerContract.vault()));
 
         (uint160 sqrtRatioX96,,,,,,) = IUniswapV3Pool(vault.pool()).slot0();
         uint8 totalTrades = 15;
         uint256 tradeSize = 5 ether;
 
         IWETH(WMON).deposit{ value: (totalTrades * tradeSize) }();
-        IWETH(WMON).transfer(address(idoManager), (totalTrades * tradeSize));
+        IWETH(WMON).transfer(address(idoManagerContract), (totalTrades * tradeSize));
 
         uint256 tokenBalanceBefore = amphor.balanceOf(address(deployer));
         uint256 spotPrice = Conversions.sqrtPriceX96ToPrice(sqrtRatioX96, 18, address(vault));
@@ -92,7 +89,7 @@ contract BuyIDO is Script {
             spotPrice = Conversions.sqrtPriceX96ToPrice(sqrtRatioX96, 18, address(vault));
             purchasePrice = spotPrice + (spotPrice * 1 / 100);
 
-            try idoManager.buyTokens(
+            try idoManagerContract.buyTokens(
                 purchasePrice, 
                 tradeSize, 
                 0, // min amount
