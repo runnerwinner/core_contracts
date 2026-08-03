@@ -14,15 +14,14 @@ import {IDiamondLoupe} from "../interfaces/IDiamondLoupe.sol";
 import {IDiamondCut} from "../interfaces/IDiamondCut.sol";
 import {IERC173} from "../interfaces/IERC173.sol";
 import {IERC165} from "../interfaces/IERC165.sol";
-import { Utils } from "../libraries/Utils.sol";
-import { IAddressResolver } from "../interfaces/IAddressResolver.sol";
+import {LibDiamondInitStorage} from "../libraries/LibDiamondInitStorage.sol";
 import "../types/Errors.sol";
 
-contract DiamondInit {
+interface IDiamondInit {
+    function init(address _resolver) external;
+}
 
-    address public owner;
-    address public factory;
-    bool public initialized;
+contract DiamondInit {
 
     function init(address _resolver) external notInitialized {
         if (_resolver == address(0)) {
@@ -40,11 +39,11 @@ contract DiamondInit {
         ds.resolver = _resolver;
 
         // Initialize flag
-        initialized = true;
+        LibDiamondInitStorage.layout().initialized = true;
     }
     
     modifier notInitialized() {
-        if (initialized == true) {
+        if (LibDiamondInitStorage.layout().initialized) {
             revert InitError(0); // already initialized
         }
         _;
@@ -52,7 +51,7 @@ contract DiamondInit {
 
     function getFunctionSelectors() external pure virtual returns (bytes4[] memory) {
         bytes4[] memory selectors = new bytes4[](1);
-        selectors[0] = bytes4(keccak256(bytes("init(address)")));
+        selectors[0] = IDiamondInit.init.selector;
         return selectors;
     }
 }

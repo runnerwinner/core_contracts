@@ -11,12 +11,11 @@ interface IDiamondInterface {
     function transferOwnership(address) external;
 }
 
+/// @notice Operational helper used for one-off facet replacement in existing vaults.
+/// @dev This script contract is not part of the resolver-driven deploy pipeline.
 contract VaultUpgradeStaking {
 
     address private owner;
-    address private factory;
-    address private upgradeStep1;
-    address private upgradeFinalize;
 
     constructor(address _owner) {
         owner = _owner;
