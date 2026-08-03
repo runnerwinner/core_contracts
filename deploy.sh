@@ -74,7 +74,13 @@ sync_out_dummy() {
 }
 
 # Define the output files
-DEPLOY_LOG=$(mktemp)
+# DEPLOY_LOG=$(mktemp)
+DEPLOY_LOG_1="$(dirname "$0")/deploy_helper/deploy1.log"
+DEPLOY_LOG_2="$(dirname "$0")/deploy_helper/deploy2.log"
+DEPLOY_LOG_3="$(dirname "$0")/deploy_helper/deploy3.log"
+DEPLOY_LOG_4="$(dirname "$0")/deploy_helper/deploy4.log"
+DEPLOY_LOG_5="$(dirname "$0")/deploy_helper/deploy5.log"
+DEPLOY_LOG_6="$(dirname "$0")/deploy_helper/deploy6.log"
 RAW_TMP="$(dirname "$0")/deploy_helper/raw.tmp"
 DEPLOYMENT_FILE="$OUT/deployment.json"
 
@@ -119,61 +125,61 @@ if is_local_rpc "$RPC_URL"; then
 fi
 
 # Step 1: Capture output of the deployment commands
-run_forge_script script/deploy/DeployFactory.s.sol | tee "$DEPLOY_LOG"
+run_forge_script script/deploy/DeployFactory.s.sol | tee "$DEPLOY_LOG_1"
 awk '
   /== Logs ==/ { in_logs = 1; next } # Start capturing after "== Logs =="
   in_logs && /[Aa]ddress:/ { print; next } # Capture lines with "address:" or "Address:"
   in_logs && /^$/ { in_logs = 0 } # Stop capturing after a blank line
-' "$DEPLOY_LOG" > "$RAW_TMP"
+' "$DEPLOY_LOG_1" > "$RAW_TMP"
 
 # # Step 5: Extract the addresses and update the deployment file
 bash "$(dirname "$0")/deploy_helper/extractFromRaw.sh"
 cp "$OUT/deployment.json" "$OUT_BASE"
 sync_out_dummy
 
-run_forge_script script/deploy/DeployVaultUpgrade1.s.sol | tee "$DEPLOY_LOG"
+run_forge_script script/deploy/DeployVaultUpgrade1.s.sol | tee "$DEPLOY_LOG_2"
 
 awk '
   /== Logs ==/ { in_logs = 1; next } # Start capturing after "== Logs =="
   in_logs && /[Aa]ddress:/ { print; next } # Capture lines with "address:" or "Address:"
   in_logs && /^$/ { in_logs = 0 } # Stop capturing after a blank line
-' "$DEPLOY_LOG" > "$RAW_TMP"
+' "$DEPLOY_LOG_2" > "$RAW_TMP"
 
 # # Step 5: Extract the addresses and update the deployment file
 bash "$(dirname "$0")/deploy_helper/extractFromRaw.sh"
 sync_out_dummy
 
-run_forge_script script/deploy/DeployVaultUpgrade2.s.sol | tee "$DEPLOY_LOG"
+run_forge_script script/deploy/DeployVaultUpgrade2.s.sol | tee "$DEPLOY_LOG_3"
 
 awk '
   /== Logs ==/ { in_logs = 1; next } # Start capturing after "== Logs =="
   in_logs && /[Aa]ddress:/ { print; next } # Capture lines with "address:" or "Address:"
   in_logs && /^$/ { in_logs = 0 } # Stop capturing after a blank line
-' "$DEPLOY_LOG" > "$RAW_TMP"
+' "$DEPLOY_LOG_3" > "$RAW_TMP"
 
 # # Step 5: Extract the addresses and update the deployment file
 bash "$(dirname "$0")/deploy_helper/extractFromRaw.sh"
 sync_out_dummy
 
-run_forge_script script/deploy/DeploySatellite.s.sol | tee -a "$DEPLOY_LOG"
+run_forge_script script/deploy/DeploySatellite.s.sol | tee "$DEPLOY_LOG_4"
 
 awk '
   /== Logs ==/ { in_logs = 1; next } # Start capturing after "== Logs =="
   in_logs && /[Aa]ddress:/ { print; next } # Capture lines with "address:" or "Address:"
   in_logs && /^$/ { in_logs = 0 } # Stop capturing after a blank line
-' "$DEPLOY_LOG" > "$RAW_TMP"
+' "$DEPLOY_LOG_4" > "$RAW_TMP"
 
 # # Step 5: Extract the addresses and update the deployment file
 bash "$(dirname "$0")/deploy_helper/extractFromRaw.sh"
 sync_out_dummy
 
-run_forge_script script/deploy/ConfigureFactory.s.sol | tee "$DEPLOY_LOG"
+run_forge_script script/deploy/ConfigureFactory.s.sol | tee "$DEPLOY_LOG_5"
 
 awk '
   /== Logs ==/ { in_logs = 1; next } # Start capturing after "== Logs =="
   in_logs && /[Aa]ddress:/ { print; next } # Capture lines with "address:" or "Address:"
   in_logs && /^$/ { in_logs = 0 } # Stop capturing after a blank line
-' "$DEPLOY_LOG" > "$RAW_TMP"
+' "$DEPLOY_LOG_5" > "$RAW_TMP"
 
 # # Step 5: Extract the addresses and update the deployment file
 bash "$(dirname "$0")/deploy_helper/extractFromRaw.sh"
@@ -181,14 +187,14 @@ sync_out_dummy
 
 # Step 6: Deploy the Vault contract (optional)
 if [ "$DEPLOY_VAULT" = true ]; then
-  run_forge_script script/deploy/DeployVault.s.sol | tee -a "$DEPLOY_LOG"
+  run_forge_script script/deploy/DeployVault.s.sol | tee "$DEPLOY_LOG_6"
 
   # Step 2: Extract relevant logs into a temporary file
   awk '
     /== Logs ==/ { in_logs = 1; next } # Start capturing after "== Logs =="
     in_logs && /[Aa]ddress:/ { print; next } # Capture lines with "address:" or "Address:"
     in_logs && /^$/ { in_logs = 0 } # Stop capturing after a blank line
-  ' "$DEPLOY_LOG" > "$RAW_TMP"
+  ' "$DEPLOY_LOG_6" > "$RAW_TMP"
 
   # # Step 5: Extract the addresses and update the deployment file
   bash "$(dirname "$0")/deploy_helper/extractFromRaw.sh"

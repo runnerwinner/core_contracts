@@ -8,7 +8,7 @@ lib/
 /broadcast/**/dry-run/
 broadcast/
 deploy_helper/raw.tmp
-
+deploy_helper/*.log
 # Docs
 docs/
 

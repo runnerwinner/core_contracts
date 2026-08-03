@@ -23,18 +23,7 @@ contract DeploySatellite is Script {
     // Get environment variables.
     uint256 privateKey = vm.envUint("PRIVATE_KEY");
     address deployer = vm.envAddress("DEPLOYER");
-    bool isMainnet = vm.envBool("DEPLOY_FLAG_MAINNET"); 
     bool isChainFork = vm.envBool("DEPLOY_FLAG_FORK");     
-
-    // Constants
-    address WMON_monad_mainnet = 0x3bd359C1119dA7Da1D913D1C4D2B7c461115433A;
-    address uniswapFactory_monad_mainnet = 0x204FAca1764B154221e35c0d20aBb3c525710498;
-    address pancakeSwapFactory__monad_mainnet = 0x0BFbCF9fa4f9C56B0F40a671Ad40E0805A091865;
-
-    address WMON_monad_testnet = 0x760AfE86e5de5fa0Ee542fc7B7B713e1c5425701;
-    address uniswapFactory_monad_testnet = 0x961235a9020B05C44DF1026D956D1F4D78014276;
-    address pancakeSwapFactory__monad_testnet = 0x3b7838D96Fc18AD1972aFa17574686be79C50040;
-    address WMON = isMainnet ? WMON_monad_mainnet : WMON_monad_testnet;
 
     ContractInfo[] private expectedAddressesInResolver;
 
@@ -65,6 +54,9 @@ contract DeploySatellite is Script {
 
         // Resolver
         resolver = Resolver(resolverAddress);
+        address WMON = resolver.getAddress(Utils.stringToBytes32("WMON"));
+        require(WMON != address(0), "WMON not found in Resolver");
+        console2.log("WMON Address:", WMON);
 
         // Model Helper
         modelHelper = new ModelHelper();
