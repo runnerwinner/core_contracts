@@ -67,11 +67,16 @@ contract DeployVault is Script {
         modelHelper = modelHelperAddress;
         nomaFactoryAddress = factoryAddress;
 
-        if (WMON.code.length == 0) {
+        Resolver resolver = Resolver(resolverAddress);
+        address resolverWMON = resolver.getAddress(bytes32("WMON"));
+
+        if (resolverWMON != address(0)) {
+            WMON = resolverWMON;
+            console2.log("WMON from Resolver:", WMON);
+        } else if (WMON.code.length == 0) {
             WMON = address(new WETH());
             console2.log("Local WMON deployed:", WMON);
 
-            Resolver resolver = Resolver(resolverAddress);
             bytes32[] memory names = new bytes32[](2);
             address[] memory addrs = new address[](2);
             names[0] = bytes32("WETH");
@@ -82,6 +87,8 @@ contract DeployVault is Script {
             if (!resolver.areAddressesImported(names, addrs)) {
                 resolver.importAddresses(names, addrs);
             }
+        } else {
+            console2.log("WMON from configured network constant:", WMON);
         }
 
         NomaFactory nomaFactory = NomaFactory(nomaFactoryAddress);

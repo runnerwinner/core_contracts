@@ -90,6 +90,9 @@ contract DeployFactory is Script {
         expectedAddressesInResolver.push(
             ContractInfo("WMON", WMON)
         );
+        expectedAddressesInResolver.push(
+            ContractInfo("WETH", WMON)
+        );
         
         // Resolver
         resolver = new Resolver(deployer);
