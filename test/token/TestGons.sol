@@ -10,6 +10,7 @@ contract TestGons is ERC20Permit {
     uint256 private constant GONS_DIVISOR = 10**37;
     uint256 private constant TOTAL_GONS = MAX_UINT256 - (MAX_UINT256 % GONS_DIVISOR);
     uint256 private constant MAX_SUPPLY = ~uint128(0);
+    uint256 private constant MIN_SUPPLY = 1e18;
 
     uint256 internal INDEX; // Index Gons - tracks rebase growth
 
@@ -23,10 +24,9 @@ contract TestGons is ERC20Permit {
     event LogRebase(uint256 indexed epoch, uint256 rebase, uint256 scalingFactor);
 
     constructor (uint256 _initialSupply) ERC20("Staked Gons", "sGons", 18)  ERC20Permit("Gons") {
-        uint256 remainder = _initialSupply % GONS_DIVISOR;
-        uint256 adjustedSupply = remainder == 0 ? _initialSupply : _initialSupply + (GONS_DIVISOR - remainder);
-        if (adjustedSupply < GONS_DIVISOR) {
-            adjustedSupply = GONS_DIVISOR;
+        uint256 adjustedSupply = _initialSupply;
+        if (adjustedSupply < MIN_SUPPLY) {
+            adjustedSupply = MIN_SUPPLY;
         }
         _totalSupply = adjustedSupply;
         _gonsPerFragment = TOTAL_GONS.div(_totalSupply);

@@ -17,7 +17,7 @@ contract TestGonsToken is Test {
     }
 
     function testRebase() public {
-        uint256 initialSupply = 10 * 10**18 * 10**18;
+        uint256 initialSupply = gons.totalSupply();
         uint256 balance = gons.balanceOf(address(this));    
 
         assertEq(balance, initialSupply);

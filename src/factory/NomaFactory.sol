@@ -226,11 +226,11 @@ contract NomaFactory {
                     : payable(authority);
 
                 (bool success, ) = recipient.call{value: msg.value}("");
+                if (!success) revert TransferFailed();
             }
         }
 
         return _finalizeVaultDeployment(
-            vaultDeployParams, 
             DeploymentData({
                 presaleParams: presaleParams,
                 vaultDeployParams: vaultDeployParams,
@@ -249,7 +249,6 @@ contract NomaFactory {
     }
 
     function _finalizeVaultDeployment(
-        VaultDeployParams memory vaultDeployParams,
         DeploymentData memory data
     ) internal returns (address, address, address) {
 
@@ -293,7 +292,7 @@ contract NomaFactory {
             revert SupplyTransferError();
         }
 
-        if (vaultDeployParams.presale == 1) {
+        if (data.vaultDeployParams.presale == 1) {
             data.presaleContract = 
             _configurePresale(
                 address(deployer),
@@ -341,7 +340,7 @@ contract NomaFactory {
         return (data.vaultAddress, address(data.pool), address(data.proxy));
     }
 
-    function configureVault(address vaultAddress, uint8 step)
+    function configureVault(address vaultAddress, uint8 /*step*/)
         public
         returns (DeploymentData memory data)
     {
@@ -610,7 +609,7 @@ contract NomaFactory {
         uint256 totalSupply,
         int24 _tickSpacing,
         ProtocolParameters memory _liquidityParams,
-        address tokenRepo
+        address /*tokenRepo*/
     ) internal {
         Deployer(deployerContract)
         .deployFloor(

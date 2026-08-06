@@ -59,14 +59,11 @@ contract GonsToken is ERC20Permit, ERC20Recovery {
     mapping (address => mapping (address => uint256)) private _allowedFragments;
 
     constructor(string memory name, string memory symbol, uint256 _initialSupply) ERC20(name, symbol, 18) ERC20Permit("Staked Noma") {
-        // Ensure initial supply is divisible by GONS_DIVISOR for clean math
-        // Round up to nearest multiple of GONS_DIVISOR if needed
-        uint256 remainder = _initialSupply % GONS_DIVISOR;
-        uint256 adjustedSupply = remainder == 0 ? _initialSupply : _initialSupply + (GONS_DIVISOR - remainder);
+        uint256 adjustedSupply = _initialSupply;
 
-        // Use at least GONS_DIVISOR to ensure _gonsPerFragment doesn't overflow
-        if (adjustedSupply < GONS_DIVISOR) {
-            adjustedSupply = GONS_DIVISOR;
+        // Keep a practical minimum to avoid pathological tiny supplies.
+        if (adjustedSupply < MIN_SUPPLY) {
+            adjustedSupply = MIN_SUPPLY;
         }
 
         initialFragmentsSupply = adjustedSupply;
