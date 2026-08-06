@@ -31,6 +31,8 @@ contract TokenRepo {
     event OwnershipTransferInitiated(address indexed currentOwner, address indexed pendingOwner);
     /// @notice Emitted when ownership transfer is completed
     event OwnershipTransferred(address indexed previousOwner, address indexed newOwner);
+    /// @notice Emitted when TokenRepo transfers ERC20 tokens out.
+    event TokenTransferred(address indexed token, address indexed to, uint256 amount, address indexed operator);
 
     /// @notice Constructor that sets the contract owner.
     /// @param _owner The address that will be set as the owner.
@@ -47,6 +49,7 @@ contract TokenRepo {
     function transferToRecipient(address token, address to, uint256 amount) public onlyOwner {
         // [C-02 FIX] Use SafeERC20
         IERC20(token).safeTransfer(to, amount);
+        emit TokenTransferred(token, to, amount, msg.sender);
     }
 
     // [H-04 FIX] Add two-step ownership transfer
