@@ -30,7 +30,6 @@ contract DeployVaultUpgrade2 is Script {
     uint256 privateKey = vm.envUint("PRIVATE_KEY");
     address deployer = vm.envAddress("DEPLOYER");
     bool isMainnet = vm.envBool("DEPLOY_FLAG_MAINNET"); 
-    bool isChainFork = vm.envBool("DEPLOY_FLAG_FORK");     
 
     ContractInfo[] private expectedAddressesInResolver;
     Resolver private resolver;

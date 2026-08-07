@@ -23,7 +23,6 @@ contract DeploySatellite is Script {
     // Get environment variables.
     uint256 privateKey = vm.envUint("PRIVATE_KEY");
     address deployer = vm.envAddress("DEPLOYER");
-    bool isChainFork = vm.envBool("DEPLOY_FLAG_FORK");     
 
     ContractInfo[] private expectedAddressesInResolver;
 
