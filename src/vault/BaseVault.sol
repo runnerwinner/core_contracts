@@ -96,6 +96,10 @@ contract BaseVault  {
         }
 
         if (amount1Owed > 0) {
+            uint256 balance1 = IERC20(_v.tokenInfo.token1).balanceOf(address(this));
+            if (balance1 < amount1Owed) {
+                revert InsufficientBalance(0);
+            }
             // [C-02 FIX] Use SafeERC20
             IERC20(_v.tokenInfo.token1).safeTransfer(msg.sender, amount1Owed);
         }

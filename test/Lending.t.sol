@@ -128,14 +128,14 @@ contract LendingVaultTest is Test {
         vm.prank(deployer);
         token0.approve(vaultAddress, MAX_INT);
 
-        uint256 allowance              = token0.allowance(deployer, vaultAddress);
-        uint256 balanceBeforeToken0    = token0.balanceOf(deployer);
+        // uint256 allowance              = token0.allowance(deployer, vaultAddress);
+        // uint256 balanceBeforeToken0    = token0.balanceOf(deployer);
         uint256 balanceBeforeToken1    = token1.balanceOf(deployer); 
 
         vm.prank(deployer);
         vault.borrow(borrowAmount, duration);
 
-        uint256 balanceAfterToken0     = token0.balanceOf(deployer);
+        // uint256 balanceAfterToken0     = token0.balanceOf(deployer);
         uint256 balanceAfterToken1     = token1.balanceOf(deployer);
 
         // 1) Deployer received token0 from the vault (loan)
@@ -262,8 +262,8 @@ contract LendingVaultTest is Test {
 
     function testLargePurchaseTriggerShift() public {
         IDOManager managerContract = IDOManager(idoManager);
-        IVault vault = IVault(address(managerContract.vault()));
-        address pool = address(vault.pool());
+        IVault activeVault = IVault(address(managerContract.vault()));
+        address pool = address(activeVault.pool());
 
         (uint160 sqrtPriceX96,,,,,,) = IUniswapV3Pool(pool).slot0();
         uint256 spotPrice = Conversions.sqrtPriceX96ToPrice(sqrtPriceX96, 18, address(0));
@@ -275,8 +275,8 @@ contract LendingVaultTest is Test {
         IWETH(WMON).deposit{ value: (tradeAmount * totalTrades)}();
         IWETH(WMON).transfer(idoManager, tradeAmount * totalTrades);
 
-        uint256 tokenBalanceBefore = noma.balanceOf(address(this));
-        uint256 circulatingSupplyBefore = modelHelper.getCirculatingSupply(pool, address(vault), true);
+        // uint256 tokenBalanceBefore = noma.balanceOf(address(this));
+        uint256 circulatingSupplyBefore = modelHelper.getCirculatingSupply(pool, address(activeVault), true);
         console.log("Circulating supply is: ", circulatingSupplyBefore);
 
         for (uint i = 0; i < totalTrades; i++) {
@@ -289,7 +289,7 @@ contract LendingVaultTest is Test {
             managerContract.buyTokens(spotPrice, tradeAmount, 0, address(this));
         }
         
-        uint256 nextFloorPrice = getNextFloorPrice(pool, address(vault));
+        uint256 nextFloorPrice = getNextFloorPrice(pool, address(activeVault));
         console.log("Next floor price is: ", nextFloorPrice);
 
         uint256 liquidityRatio = modelHelper.getLiquidityRatio(pool, address(vault));
@@ -372,11 +372,11 @@ contract LendingVaultTest is Test {
     //     assertEq(balBefore - repay, token1.balanceOf(deployer), "repay should deduct token1");
     // }
 
-    function getNextFloorPrice(address pool, address vault) public view returns (uint256) {
-        LiquidityPosition[3] memory positions = IVault(vault).getPositions();
-        uint256 circulatingSupply = modelHelper.getCirculatingSupply(pool, vault, true);
-        uint256 anchorCapacity = modelHelper.getPositionCapacity(pool, vault, positions[1], LiquidityType.Anchor);
-        (,,,uint256 floorBalance) = Underlying.getUnderlyingBalances(pool, vault, positions[0]);
+    function getNextFloorPrice(address pool, address targetVault) public view returns (uint256) {
+        LiquidityPosition[3] memory positions = IVault(targetVault).getPositions();
+        uint256 circulatingSupply = modelHelper.getCirculatingSupply(pool, targetVault, true);
+        uint256 anchorCapacity = modelHelper.getPositionCapacity(pool, targetVault, positions[1], LiquidityType.Anchor);
+        (,,,uint256 floorBalance) = Underlying.getUnderlyingBalances(pool, targetVault, positions[0]);
 
         return DecimalMath.divideDecimal(floorBalance, circulatingSupply > anchorCapacity ? circulatingSupply - anchorCapacity : circulatingSupply);
     }
@@ -384,27 +384,28 @@ contract LendingVaultTest is Test {
     function calculateLoanFees(
         uint256 borrowAmount,
         uint256 duration
-    ) internal view returns (uint256 fees) {
-        uint256 SECONDS_IN_DAY = 86400;
+    ) internal pure returns (uint256 fees) {
+        // uint256 SECONDS_IN_DAY = 86400;
+        uint256 secondsInDay = 86400;
         // daily rate = 0.027% -> 27 / 100_000
-        uint256 daysElapsed = duration / SECONDS_IN_DAY;
+        uint256 daysElapsed = duration / secondsInDay;
         fees = (borrowAmount * 27 * daysElapsed) / 100_000;
     }
 
     function solvencyInvariant() public view {
         IDOManager managerContract = IDOManager(idoManager);
-        AuxVault vault = AuxVault(address(managerContract.vault()));
-        address pool = address(vault.pool());
+        AuxVault activeVault = AuxVault(address(managerContract.vault()));
+        address pool = address(activeVault.pool());
 
-        uint256 circulatingSupply = modelHelper.getCirculatingSupply(pool, address(vault), true);
+        uint256 circulatingSupply = modelHelper.getCirculatingSupply(pool, address(activeVault), true);
         console.log("Circulating supply is: ", circulatingSupply);
 
-        uint256 intrinsicMinimumValue = modelHelper.getIntrinsicMinimumValue(address(vault));
+        uint256 intrinsicMinimumValue = modelHelper.getIntrinsicMinimumValue(address(activeVault));
         
-        LiquidityPosition[3] memory positions =  BaseVault(address(vault)).getPositions();
+        LiquidityPosition[3] memory positions =  BaseVault(address(activeVault)).getPositions();
 
-        uint256 anchorCapacity = modelHelper.getPositionCapacity(pool, address(vault), positions[1], LiquidityType.Anchor);
-        (,,,uint256 floorBalance) = Underlying.getUnderlyingBalances(pool, address(vault), positions[0]);
+        uint256 anchorCapacity = modelHelper.getPositionCapacity(pool, address(activeVault), positions[1], LiquidityType.Anchor);
+        (,,,uint256 floorBalance) = Underlying.getUnderlyingBalances(pool, address(activeVault), positions[0]);
         
         uint256 floorCapacity = DecimalMath.divideDecimal(
             floorBalance, 
